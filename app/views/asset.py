@@ -16,15 +16,21 @@ ctx = st.session_state.ctx
 lang, K = ctx.lang, t()
 day = ctx.day_frame()
 ids = day.asset_id.tolist()
-if st.session_state.get("sel_asset") not in ids:
-    st.session_state.sel_asset = ids[0]
-
+asked = st.session_state.get("sel_asset")
 ui.source_banner(ctx)
+if asked not in ids:  # a link or a source switch named an asset that this source/date does not contain: say so
+    st.session_state.sel_asset = ids[0]
+    if asked:
+        ui.callout(tr("as.missing", lang, id=asked, s=tr(f"src.{ctx.src}", lang), d=f"{ctx.day:%d.%m.%Y}", top=ids[0]), "warn")
 byid = day.set_index("asset_id")
+back = {"explorer": "views/explorer.py", "calendar": "views/calendar.py", "compare": "views/compare.py"}.get(
+    st.session_state.get("_came_from"), "views/overview.py")
 top = st.columns([1, 2], vertical_alignment="bottom")
 with top[0]:
-    if st.button(tr("as.back", lang), type="tertiary", icon=":material/arrow_back:", key="asset_back"):
-        st.switch_page("views/overview.py")
+    label = tr("as.back", lang) if back == "views/overview.py" else tr("as.back_to", lang, p=tr("nav." + back[6:-3], lang))
+    if st.button(label, type="tertiary",
+                 icon=":material/arrow_back:", key="asset_back"):
+        st.switch_page(back)
 with top[1]:
     with st.container(horizontal=True, horizontal_alignment="right"):
         pick = st.selectbox(tr("as.pick", lang), ids, index=ids.index(st.session_state.sel_asset), width=360,
@@ -58,20 +64,27 @@ with left:
     plate = (f'{tr("as.kw_rpm", lang, kw=f"{meta.nominal_power_kw:g}", rpm=f"{meta.nominal_rpm:g}")}. '
              f'{tr("as.since", lang)} {pd.Timestamp(meta.commissioning_date):%d.%m.%Y}. '
              f'{tr("as.observed", lang)}: {tr("days", lang, n=int(row.hist_days))}.')
+    ranking = fault_ranking(row)
+    app_ok = i18n.applicable(row.fault_type, row.asset_type)
+    best_app = next((c for c, _s in ranking if i18n.applicable(c, row.asset_type)), None)
     st.html(f'<div class="q-page">{pick}<span> {i18n.atype(row.asset_type, lang)}, {ui.shop(row.workshop, lang)}</span></div>'
             f'<div class="q-plateline">{plate}</div>'
+            f'<div class="q-subhead q-sec">{tr("as.sec_risk", lang)}</div>'
             f'<div class="q-metric"><div class="big">{fmt_risk(row.risk_7d)}</div><div class="side">{ui.tag(band, lang)}'
             f'<div class="cap">{tr("risk7", lang)}</div>'
             f'<div class="cap">{tr("rank", lang, r=f"<b>{int(row.rank_in_date)}</b>", n=len(day), d=f"{ctx.day:%d.%m.%Y}")}</div></div></div>'
             + (f'<div class="q-caption" style="margin-top:.9rem">{note[0].upper() + note[1:]}.</div>' if note else "")
             + (f'<div class="q-caption">{tr("low.noguarantee", lang)}</div>' if band == "low" else "")
             + f'<div class="q-facts"><div class="q-fact"><div class="l">{tr("if_failure", lang)}</div>'
-            f'<div class="v">{i18n.fault(row.fault_type, lang)}</div></div>'
-            f'<div class="q-fact"><div class="l">{tr("main_dev", lang)}</div><div class="v">{ui.short_why(ev, lang)}</div></div></div>')
+            f'<div class="v">{i18n.fault_for(row.fault_type, row.asset_type, lang)}</div></div>'
+            + ("" if app_ok or best_app is None else
+               f'<div class="q-fact"><div class="l">{tr("fault.app", lang)}</div><div class="v">{i18n.fault(best_app, lang)}</div></div>')
+            + f'<div class="q-fact"><div class="l">{tr("main_dev", lang)}</div><div class="v">{ui.short_why(ev, lang)}</div></div></div>'
+            + ("" if app_ok else f'<div class="q-caption">{tr("fault.na_note", lang, f=i18n.fault(row.fault_type, lang), t=i18n.atype(row.asset_type, lang))}</div>'))
     if row.hist_days < SHORT_HISTORY_DAYS:
         ui.callout(tr("as.short_hist", lang, n=int(row.hist_days)), "warn")
     if checks:
-        st.html(f'<div class="q-subhead" style="margin-top:var(--s-6)">{tr("as.check_title", lang)}</div>'
+        st.html(f'<div class="q-subhead q-sec" style="margin-top:var(--s-6)">{tr("as.check_title", lang)}</div>'
                 f'<ol class="q-steps">{"".join(checks)}</ol><div class="q-caption">{tr("as.check_note", lang)}</div>')
     st.write("")
     with st.container(horizontal=True, gap="small"):
@@ -95,13 +108,13 @@ c1, c2 = st.columns([7, 5], gap="large")
 with c1:
     with st.container(border=True):
         st.html(f'<div class="q-section">{tr("as.why_title", lang)}</div>'
-                f'<div class="q-section-sub">{tr("as.why_sub", lang, f=i18n.fault(row.fault_type, lang))}</div>'
+                f'<div class="q-section-sub">{tr("as.why_sub", lang, f=i18n.fault_for(row.fault_type, row.asset_type, lang))}</div>'
                 + (ui.deviation_rows(ev, lang) if ev else ui.callout_html(tr("as.no_ev", lang))))
 with c2:
     with st.container(border=True):
         st.html(f'<div class="q-section">{tr("if_failure", lang)}</div>'
                 f'<div class="q-section-sub">{tr("as.fault_sub", lang)}</div>'
-                + ui.fault_list(fault_ranking(row), fmt_score, lang=lang)
+                + ui.fault_list(ranking, fmt_score, lang=lang, asset_type=row.asset_type)
                 + f'<div class="q-caption">{tr("as.fault_note", lang)}</div>')
 
 # ================================================================ supporting: explanation RU / KZ / EN (official requirement)
@@ -157,7 +170,7 @@ if sigs:
                                  height=200, unit=u, dec=dec, aria=tr("as.sens_aria", lang, s=name), rpad=52)
 
 # ================================================================ advanced
-st.html('<div style="height:2rem"></div>')
+st.html(f'<div class="q-gap" style="height:2rem"></div><div class="q-subhead q-sec">{tr("as.sec_tech", lang)}</div>')
 top_ev = ev[0] if ev else None
 part = islands.SIGNAL_PART[row.asset_type].get(top_ev["signal"]) if top_ev else None
 with st.expander(tr("as.flow_more", lang), icon=":material/linear_scale:"):
@@ -168,5 +181,6 @@ with st.expander(tr("as.norm_title", lang), icon=":material/straighten:"):
 with st.expander(tr("as.tech_title", lang), icon=":material/info:"):
     how = tr("as.tech_stored", lang) if stored else tr("as.tech_live", lang)
     st.markdown(f"- {tr('as.tech_row', lang, m=ctx.data['manifest']['model'], r=row.row_id, how=how)}\n"
+                f"- {tr('as.tech_raw', lang, f=f'`{row.fault_type}`')}\n"
                 f"- {tr('as.tech_ens', lang)}\n"
                 + "".join(f"- {i18n.fault(c, lang)}: {fmt_score(s)}\n" for c, s in fault_ranking(row)))

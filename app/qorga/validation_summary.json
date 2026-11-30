@@ -1,0 +1,127 @@
+{
+ "schema_version": "1.0",
+ "champion": "champion_ens_quad",
+ "note": "validation on training-period folds with assets held out of training; not hidden-test scores",
+ "primary": {
+  "source": "experiments/results.csv, experiment 20261129-071759-ens_quad",
+  "windows": [
+   "val150-200",
+   "val200-250"
+  ],
+  "rows_per_window": [
+   12000,
+   12000
+  ],
+  "ap": {
+   "model": [
+    0.8983,
+    0.8735
+   ],
+   "baseline": [
+    0.7131,
+    0.7747
+   ]
+  },
+  "macro_f1": {
+   "model": [
+    0.9787,
+    0.9783
+   ],
+   "baseline": [
+    0.5335,
+    0.6193
+   ]
+  },
+  "unseen_ap": {
+   "model": [
+    0.8961,
+    0.8794
+   ],
+   "baseline": [
+    0.7288,
+    0.7253
+   ]
+  }
+ },
+ "pooled": {
+  "source": "experiments/reliability_report.json (pooled disjoint windows)",
+  "windows": [
+   "val100-150-g2",
+   "val150-200",
+   "val200-250"
+  ],
+  "n": 36000,
+  "n_pos": 857,
+  "ap": {
+   "model": 0.87117,
+   "baseline": 0.73776
+  },
+  "unseen_ap": {
+   "model": 0.85912,
+   "baseline": 0.7704
+  },
+  "high_band": {
+   "n": 800,
+   "mean_risk": 0.78583,
+   "observed_rate": 0.815
+  },
+  "episodes": {
+   "model": {
+    "n_episodes": 128,
+    "n_complete": 102,
+    "detection_rate": 0.96094,
+    "complete_detection_rate": 0.98039,
+    "median_lead_days_complete": 6.0,
+    "share_complete_detected_3plus_days_early": 0.93137
+   },
+   "baseline": {
+    "n_episodes": 128,
+    "n_complete": 102,
+    "detection_rate": 0.85156,
+    "complete_detection_rate": 0.88235,
+    "median_lead_days_complete": 6.0,
+    "share_complete_detected_3plus_days_early": 0.77451
+   }
+  },
+  "unseen_episodes": {
+   "model": {
+    "n_episodes": 30,
+    "n_complete": 26,
+    "detection_rate": 0.96667,
+    "complete_detection_rate": 1.0,
+    "median_lead_days_complete": 7.0,
+    "share_complete_detected_3plus_days_early": 0.92308
+   },
+   "baseline": {
+    "n_episodes": 30,
+    "n_complete": 26,
+    "detection_rate": 0.86667,
+    "complete_detection_rate": 0.88462,
+    "median_lead_days_complete": 7.0,
+    "share_complete_detected_3plus_days_early": 0.73077
+   }
+  }
+ },
+ "inspections": {
+  "source": "experiments/maintenance_report.json, experiment 20261129-122000-maintenance",
+  "window": "val200-250",
+  "model": {
+   "capacity": 5,
+   "n_days": 50,
+   "false_inspections_per_day": 1.38,
+   "false_inspection_fraction": 0.276,
+   "closed_episodes": 35,
+   "detected_episodes": 34,
+   "median_lead_days_detected": 5.5
+  },
+  "baseline": {
+   "capacity": 5,
+   "n_days": 50,
+   "false_inspections_per_day": 1.68,
+   "false_inspection_fraction": 0.336,
+   "closed_episodes": 35,
+   "detected_episodes": 32,
+   "median_lead_days_detected": 5.5
+  }
+ }
+}

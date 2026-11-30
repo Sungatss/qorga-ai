@@ -23,8 +23,11 @@ assets = load_assets()
 ui.source_banner(ctx)
 
 ids = day.index.tolist()
-if st.session_state.get("sel_asset") not in ids:
+asked = st.session_state.get("sel_asset")
+if asked not in ids:
     st.session_state.sel_asset = ids[0]
+    if asked:
+        ui.callout(tr("as.missing", lang, id=asked, s=tr(f"src.{ctx.src}", lang), d=f"{ctx.day:%d.%m.%Y}", top=ids[0]), "warn")
 head = st.columns([3, 2], vertical_alignment="bottom")
 with head[1]:
     a = st.selectbox(tr("cmp.asset", lang), ids, index=ids.index(st.session_state.sel_asset),
@@ -56,7 +59,29 @@ for col, x, color in ((l, a, K["series1"]), (r, b, K["series2"])):
     col.html(f'<div class="q-plate"><div class="q-plate-title"><span class="q-swatch" style="background:{color}"></span>'
              f'{x}, {i18n.atype(s.asset_type, lang)}, {ui.shop(s.workshop, lang)}</div>'
              f'<div class="q-metric" style="margin-top:.4rem"><div class="big" style="font-size:calc(var(--t-metric) * .62)">{fmt_risk(s.risk_7d)}</div>'
-             f'<div class="side">{ui.tag(s.status, lang)}<div class="cap">{tr("if_failure_lc", lang)}: {i18n.fault(s.fault_type, lang)}</div></div></div></div>')
+             f'<div class="side">{ui.tag(s.status, lang)}<div class="cap">{tr("if_failure_lc", lang)}: {i18n.fault_for(s.fault_type, s.asset_type, lang)}</div></div></div></div>')
+
+# ---------------------------------------------------------------- essential: what differs, in plain words (observed, not causal)
+GAP = 10  # p.p. of deviation from each asset's own norm below which a difference is not called out
+wanted = list(dict.fromkeys(FAULT_SIGNALS[day.fault_type[a]] + FAULT_SIGNALS[day.fault_type[b]]))
+gaps = sorted(((abs(s["target"]["change_pct"] - s["peer"]["change_pct"]), s) for s in peer["sensors"]
+               if s["signal"] in wanted and s["target"]["change_pct"] is not None and s["peer"]["change_pct"] is not None),
+              key=lambda x: -x[0])
+ra, rb = float(day.risk_7d[a]), float(day.risk_7d[b])
+dpp = abs(ra - rb) * 100
+lines = [tr("cmp.sum_risk" if dpp >= 5 else "cmp.sum_risk_same", lang, a=a, b=b, ra=fmt_risk(ra), rb=fmt_risk(rb), d=f"{dpp:.0f}")]
+lines += [tr("cmp.sum_sig", lang, s=i18n.signal(sg["signal"], lang), a=a, b=b, ca=f'{sg["target"]["change_pct"]:+.0f}%',
+             cb=f'{sg["peer"]["change_pct"]:+.0f}%') for g, sg in gaps[:2] if g >= GAP]
+if not any(g >= GAP for g, _ in gaps[:1]):
+    lines.append(tr("cmp.sum_none", lang, k=GAP))
+la, lb = (target["conditions"].get("load_pct") or {}).get("mean"), (peer["conditions"].get("load_pct") or {}).get("mean")
+if la is not None and lb is not None:
+    lines.append(tr("cmp.sum_load", lang, w=pol["window_days"], a=a, b=b, la=f"{la:.0f}", lb=f"{lb:.0f}"))
+st.html('<div style="height:1rem"></div>')
+with st.container(border=True, key="cmp_summary"):
+    st.html(f'<div class="q-section">{tr("cmp.sum_title", lang)}</div>'
+            f'<ul class="q-sum">{"".join(f"<li>{x}</li>" for x in lines)}</ul>'
+            f'<div class="q-caption">{tr("cmp.sum_note", lang)}</div>')
 
 # ---------------------------------------------------------------- supporting
 st.html('<div style="height:1.5rem"></div>')
@@ -97,7 +122,6 @@ with c2:
 
 st.html('<div style="height:1.5rem"></div>')
 with st.container(border=True):
-    wanted = list(dict.fromkeys(FAULT_SIGNALS[day.fault_type[a]] + FAULT_SIGNALS[day.fault_type[b]]))
     rows = []
     for s in peer["sensors"]:
         if s["signal"] not in wanted:

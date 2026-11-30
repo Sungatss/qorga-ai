@@ -41,14 +41,20 @@ with left:
     rest = tr("ov.rest_med", lang, m=med) if med else tr("ov.rest_none", lang)
     note = ui.band_note(ctx, focus.status)
     who = tr("ov.selected", lang) if focus is not items[0] else tr("ov.first", lang)
+    # the recommended first check: the part conceptually linked to the strongest fault-linked deviation
+    _p = islands.SIGNAL_PART[focus.asset_type].get(ev_focus[0]["signal"]) if ev_focus else None
+    first_part = i18n.part(_p, lang) if _p else None
     head = (f'<div class="q-statement">{claim}<span>{rest}</span></div>'
             f'<div class="q-metric"><div class="big">{fmt_risk(focus.risk_7d)}</div><div class="side">'
             f'{ui.tag(focus.status, lang)}<div class="cap">{who}: <b>{focus.asset_id}</b>, '
             f'{i18n.atype(focus.asset_type, lang)}, {ui.shop(focus.workshop, lang)}</div>'
             f'<div class="cap">{tr("risk7", lang)}</div></div></div>')
     facts = (f'<div class="q-facts"><div class="q-fact"><div class="l">{tr("if_failure", lang)}</div>'
-             f'<div class="v">{i18n.fault(focus.fault_type, lang)}</div></div>'
-             f'<div class="q-fact"><div class="l">{tr("main_dev", lang)}</div><div class="v">{ui.short_why(ev_focus, lang)}</div></div></div>'
+             f'<div class="v">{i18n.fault_for(focus.fault_type, focus.asset_type, lang)}</div></div>'
+             f'<div class="q-fact"><div class="l">{tr("main_dev", lang)}</div><div class="v">{ui.short_why(ev_focus, lang)}</div></div>'
+             + (f'<div class="q-fact"><div class="l">{tr("ov.check_first", lang)}</div><div class="v">'
+                f'{tr("ov.check_val", lang, p=first_part[0].upper() + first_part[1:], s=i18n.signal(ev_focus[0]["signal"], lang))}</div></div>'
+                if first_part else "") + '</div>'
              + (f'<div class="q-caption" style="margin-top:1rem">'
                 f'{tr("ov.level_note", lang, label=i18n.band_label(focus.status, lang), note=note)}</div>' if note else "")
              + ('' if hi else f'<div class="q-caption">{tr("low.noguarantee", lang)}</div>'))
@@ -98,7 +104,7 @@ with f_col:
         st.html(f'<div class="q-section">{tr("ov.fleet_title", lang)}</div>'
                 f'<div class="q-section-sub">{tr("ov.fleet_sub", lang, n=n)}</div>')
         pts = [{"id": r.asset_id, "r": float(r.risk_7d), "s": r.status, "type": i18n.atype(r.asset_type, lang),
-                "shop": ui.shop(r.workshop, lang), "fault": i18n.fault(r.fault_type, lang), "label": i < 3}
+                "shop": ui.shop(r.workshop, lang), "fault": i18n.fault_for(r.fault_type, r.asset_type, lang), "label": i < 3}
                for i, r in enumerate(day.itertuples())]
         islands.fleet_strip(pts, height=210, aria=tr("fleet.aria", lang, n=n), lang=lang)
         st.html(f'<div class="q-stats" style="margin-top:1.2rem">'

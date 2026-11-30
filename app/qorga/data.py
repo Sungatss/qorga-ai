@@ -137,9 +137,16 @@ class Ctx:
 
 
 def asset_window(ctx: Ctx, asset: str, last_day: int):
-    """Raw rows and causal per-signal references for one asset up to last_day (view's own model)."""
-    model = load_model(ctx.data["manifest"]["model"])
-    return chart_series(load_history(), asset, last_day, ctx.data["refs"], model.norm, ctx.history_start(asset))
+    """Raw rows and causal per-signal references for one asset up to last_day (view's own model).
+    Cached per (source, model, build, asset, day): the card, its live evidence and the comparison reuse it."""
+    m = ctx.data["manifest"]
+    return _window(ctx, ctx.src, m["model"], str(m.get("built_at", "")), asset, int(last_day))
+
+
+@st.cache_data(show_spinner=False, max_entries=512)
+def _window(_ctx: Ctx, src: str, model_dir: str, built_at: str, asset: str, last_day: int):
+    model = load_model(model_dir)
+    return chart_series(load_history(), asset, last_day, _ctx.data["refs"], model.norm, _ctx.history_start(asset))
 
 
 def evidence_for(ctx: Ctx, row: pd.Series) -> tuple[list[dict], list[str], bool]:
@@ -154,6 +161,17 @@ def evidence_for(ctx: Ctx, row: pd.Series) -> tuple[list[dict], list[str], bool]
 
 
 def live_evidence(ctx: Ctx, row: pd.Series) -> tuple[list[dict], list[str]]:
+    m = ctx.data["manifest"]
+    return _live(ctx, row, ctx.src, m["model"], str(m.get("built_at", "")), str(row.row_id))
+
+
+@st.cache_data(show_spinner=False, max_entries=1024)
+def _live(_ctx: Ctx, _row: pd.Series, src: str, model_dir: str, built_at: str, row_id: str) -> tuple[list[dict], list[str]]:
+    """Cached per (source, model, build, row): computing one row's drivers rebuilds its feature window (~0.5 s)."""
+    return _live_uncached(_ctx, _row)
+
+
+def _live_uncached(ctx: Ctx, row: pd.Series) -> tuple[list[dict], list[str]]:
     if BUNDLE:  # precomputed with this same function for every row (src/export_space_bundle.py)
         ev, dr = _bundle_live(str(SOURCES[ctx.src]["dir"]))
         e = ev[ev.row_id == row.row_id].sort_values("rank")

@@ -33,6 +33,22 @@ def fault(code: str, lang: str) -> str:
     return FAULT_EN[code] if lang == "en" else FAULT_NAMES[code][lang]
 
 
+# Fault types that cannot occur on an equipment type (organizer taxonomy, docs/CHALLENGE.md: cavitation is a pump
+# fault; gearboxes have no winding and no winding sensor; training labels agree: 0 such rows). The model may still
+# rank them first on low-risk rows. The interface marks them; it never changes the stored prediction.
+INAPPLICABLE = {"cavitation": frozenset({"motor", "fan", "gearbox"}), "winding_overheat": frozenset({"gearbox"})}
+
+
+def applicable(code: str, asset_type: str) -> bool:
+    return asset_type not in INAPPLICABLE.get(code, ())
+
+
+def fault_for(code: str, asset_type: str, lang: str) -> str:
+    """Fault name for the main interface: an inapplicable model output is labelled as such, never hidden or replaced."""
+    name = fault(code, lang)
+    return name if applicable(code, asset_type) else S["fault.na"][LANGS.index(lang_of(lang))].format(f=name, t=atype(asset_type, lang))
+
+
 def atype(code: str, lang: str) -> str:
     return TYPE_EN[code] if lang == "en" else ASSET_TYPES[code][lang]
 
@@ -228,7 +244,7 @@ S: dict[str, tuple[str, str, str]] = {
                        "Көрсеткіштер мен бағаның байланысы сипаттамалық: ауытқу себепті дәлелдемейді.",
                        "The link between readings and the score is descriptive: a deviation does not prove the cause."),
     "as.flow.part": ("узел: {p} (условно)", "торап: {p} (шартты)", "part: {p} (conceptual)"),
-    "as.why_title": ("Почему эта оценка", "Неліктен осындай баға", "Why this score"),
+    "as.why_title": ("Показания датчиков: почему эта оценка", "Датчик көрсеткіштері: неліктен осындай баға", "Sensor evidence: why this score"),
     "as.why_sub": ("Отклонения от нормы этого устройства по датчикам, связанным с видом «{f}». "
                    "Вправо — выше нормы, влево — ниже.",
                    "«{f}» түрімен байланысты датчиктер бойынша осы құрылғы нормасынан ауытқулар. "
@@ -242,7 +258,7 @@ S: dict[str, tuple[str, str, str]] = {
     "as.fault_note": ("Это оценки классификатора, а не откалиброванные вероятности.",
                       "Бұл классификатор бағалары, калибрленген ықтималдықтар емес.",
                       "These are classifier scores, not calibrated probabilities."),
-    "as.check_title": ("Что проверить при осмотре", "Тексеру кезінде нені қарау керек", "What to check during inspection"),
+    "as.check_title": ("Предлагаемые действия при осмотре", "Тексеру кезінде ұсынылатын әрекеттер", "Suggested inspection actions"),
     "as.check_item": ("показание {v} {u}, {dev}", "көрсеткіш {v} {u}, {dev}", "reading {v} {u}, {dev}"),
     "as.dev_pct": ("{p}% к норме", "нормаға {p}%", "{p}% vs norm"),
     "as.norm_na": ("норма недоступна", "норма қолжетімсіз", "norm unavailable"),
@@ -337,6 +353,141 @@ S: dict[str, tuple[str, str, str]] = {
     "ex.lead": ("Найдите устройство по номеру, типу, цеху или уровню. Строка открывает карточку.",
                 "Құрылғыны нөмірі, түрі, цехы немесе деңгейі бойынша табыңыз. Жол карточканы ашады.",
                 "Find an asset by number, type, workshop or level. A row opens the asset."),
+    "ex.cols": ("Столбцы", "Бағандар", "Columns"),
+    "ex.cols_help": ("Устройство, уровень и оценка риска показаны всегда", "Құрылғы, деңгей және қауіп бағасы әрқашан көрсетіледі",
+                     "Asset, level and risk score are always shown"),
+    "tm.lead_short": ("Идите по прошлым дням: на каждом шаге — оценка риска отказа в ближайшие 7 дней по данным до этого дня. Исход открывается только в конце.",
+                      "Өткен күндер бойынша жүріңіз: әр қадамда — сол күнге дейінгі деректер бойынша алдағы 7 күндегі істен шығу қаупінің бағасы. Нәтиже тек соңында ашылады.",
+                      "Step through past days: each step shows the estimated seven-day failure risk from data up to that day. The outcome opens only at the end."),
+    "tm.lead_more": ("Как устроена история прогнозов", "Болжамдар тарихы қалай жұмыс істейді", "How the replay works"),
+    "me.more": ("Подробнее", "Толығырақ", "Details"),
+
+    # ---- UX-11: reliability notices, navigation, fleet list
+    "ctl.bad_day": ("Дата {d} вне данных этого источника ({a}–{b}). Показана дата по умолчанию.",
+                    "{d} күні осы дереккөздің деректерінен тыс ({a}–{b}). Әдепкі күн көрсетілді.",
+                    "Date {d} is outside this source ({a}–{b}). Showing the default date."),
+    "as.missing": ("Устройства {id} нет в данных «{s}» на {d}. Открыто {top}, первое по оценке риска.",
+                   "{id} құрылғысы «{s}» деректерінде {d} күні жоқ. Қауіп бағасы бойынша бірінші {top} ашылды.",
+                   "Asset {id} is not in “{s}” on {d}. Showing {top}, the highest risk score instead."),
+    "as.back_to": ("Назад: {p}", "Артқа: {p}", "Back to {p}"),
+    "ex.search_help": ("Часть номера, например 006 или A01", "Нөмірдің бір бөлігі, мысалы 006 немесе A01",
+                       "Part of the ID, e.g. 006 or A01"),
+    "ex.open_hint": ("Выберите строку, чтобы открыть карточку.", "Карточканы ашу үшін жолды таңдаңыз.",
+                     "Select a row to open its card."),
+    "ex.reset": ("Сбросить фильтры", "Сүзгілерді тазарту", "Clear filters"),
+    # ---- UX-11: fault taxonomy applicability (organizer: cavitation = pumps; no winding on gearboxes)
+    "fault.na": ("{f} (не применимо к типу «{t}»)", "{f} («{t}» түріне қолданылмайды)", "{f} (not applicable to a {t})"),
+    "fault.na_note": ("Модель поставила первым вид «{f}», который по описанию организаторов не относится к типу «{t}». "
+                      "Рядом показан наиболее вероятный применимый вид; исходный ответ модели не изменён и есть в технических деталях.",
+                      "Модель бірінші орынға «{f}» түрін қойды, ол ұйымдастырушылардың сипаттамасы бойынша «{t}» түріне жатпайды. "
+                      "Қасында ең ықтимал қолданылатын түр көрсетілген; модельдің бастапқы жауабы өзгертілмеген, техникалық мәліметтерде бар.",
+                      "The model ranked “{f}” first, which the organizers' taxonomy does not apply to a {t}. "
+                      "The most likely applicable type is shown next to it; the raw model output is unchanged in the technical details."),
+    "fault.app": ("Наиболее вероятный применимый вид", "Ең ықтимал қолданылатын түр", "Most likely applicable type"),
+    "fault.na_tag": ("не применимо к этому типу", "бұл түрге қолданылмайды", "not applicable to this type"),
+    "as.tech_raw": ("Исходный ответ модели (fault_type, без изменений): {f}", "Модельдің бастапқы жауабы (fault_type, өзгеріссіз): {f}",
+                    "Raw model output (fault_type, unchanged): {f}"),
+    # ---- UX-11: overview first check, card sections
+    "ov.check_first": ("Начать осмотр с", "Тексеруді бастау", "Check first"),
+    "ov.check_val": ("{p} ({s}, связь условная)", "{p} ({s}, байланыс шартты)", "{p} ({s}; conceptual link)"),
+    "as.sec_risk": ("Оценка риска и возможная неисправность", "Қауіп бағасы және ықтимал ақау", "Risk assessment and possible fault"),
+    "as.sec_tech": ("Технические детали и метод", "Техникалық мәліметтер және әдіс", "Technical details and method"),
+    # ---- UX-11: comparison summary
+    "cmp.sum_title": ("Главные наблюдаемые различия", "Байқалған басты айырмашылықтар", "Main observed differences"),
+    "cmp.sum_risk": ("Оценка риска на 7 дней: {a} {ra}, {b} {rb} (разница {d} п.п.).",
+                     "7 күндік қауіп бағасы: {a} {ra}, {b} {rb} (айырма {d} п.п.).",
+                     "7-day risk score: {a} {ra}, {b} {rb} ({d} p.p. apart)."),
+    "cmp.sum_risk_same": ("Оценка риска на 7 дней близка: {a} {ra}, {b} {rb}.", "7 күндік қауіп бағасы жақын: {a} {ra}, {b} {rb}.",
+                          "Similar 7-day risk scores: {a} {ra}, {b} {rb}."),
+    "cmp.sum_sig": ("{s}: {a} {ca} к своей норме, {b} {cb}.", "{s}: {a} өз нормасына {ca}, {b} {cb}.",
+                    "{s}: {a} {ca} vs its own norm, {b} {cb}."),
+    "cmp.sum_none": ("По датчикам вероятных видов отказа отклонения от своих норм различаются не больше чем на {k} п.п.",
+                     "Ықтимал ақау түрлерінің датчиктері бойынша өз нормаларынан ауытқулар {k} п.п.-дан артық ерекшеленбейді.",
+                     "For the sensors of the likely fault types, deviations from each asset's own norm differ by at most {k} p.p."),
+    "cmp.sum_load": ("Средняя нагрузка за {w} дней: {a} {la}%, {b} {lb}%.", "{w} күндегі орташа жүктеме: {a} {la}%, {b} {lb}%.",
+                     "Average load over {w} days: {a} {la}%, {b} {lb}%."),
+    "cmp.sum_note": ("Это наблюдаемые различия, а не диагноз: они не доказывают причину неисправности или разницы в оценках.",
+                     "Бұл диагноз емес, байқалған айырмашылықтар: олар ақаудың немесе бағалардағы айырманың себебін дәлелдемейді.",
+                     "Observed differences, not a diagnosis: they do not prove the cause of a fault or of the difference in scores."),
+    # ---- UX-11: inspections export
+    "ins.download": ("Скачать план (CSV)", "Жоспарды жүктеу (CSV)", "Download plan (CSV)"),
+    # ---- UX-11: 3D part tooltips
+    "m3d.tip_none": ("Нет показаний, связанных с этим узлом.", "Бұл тораппен байланысты көрсеткіштер жоқ.", "No readings linked to this part."),
+    "pdesc.housing": ("Несущий корпус; по нему передаётся общая вибрация.", "Көтергіш корпус; жалпы діріл ол арқылы беріледі.",
+                      "Load-bearing frame; overall vibration travels through it."),
+    "pdesc.stator": ("Неподвижная часть с обмоткой; нагрев обмотки и ток.", "Орамы бар қозғалмайтын бөлік; орамның қызуы және ток.",
+                     "Stationary core with the winding; winding heat and current."),
+    "pdesc.rotor": ("Вращающаяся часть; дисбаланс даёт вибрацию 1×.", "Айналатын бөлік; теңгерімсіздік 1× дірілін береді.",
+                    "Rotating part; imbalance shows as 1× vibration."),
+    "pdesc.bearing": ("Опора вала; износ и смазка видны по нагреву и высокочастотной вибрации.",
+                      "Білік тірегі; тозу мен майлау қызу және жоғары жиілікті діріл арқылы көрінеді.",
+                      "Shaft support; wear and lubrication show in heat and high-band vibration."),
+    "pdesc.bearing2": ("Опора вала с противоположной стороны.", "Біліктің қарсы жағындағы тірегі.", "Shaft support on the opposite end."),
+    "pdesc.coupling": ("Соединение валов; расцентровка даёт вибрацию 2× и нагрев муфты.",
+                       "Біліктердің қосылысы; ортаға келтірмеу 2× дірілін және муфтаның қызуын береді.",
+                       "Shaft connection; misalignment shows as 2× vibration and coupling heat."),
+    "pdesc.terminal": ("Подключение питания; связан с током двигателя.", "Қоректендіру қосылысы; қозғалтқыш тогымен байланысты.",
+                       "Power connection; linked to motor current."),
+    "pdesc.cowl": ("Кожух вентилятора охлаждения.", "Салқындату желдеткішінің қаптамасы.", "Cooling-fan cover."),
+    "pdesc.base": ("Опорная рама и крепление.", "Тірек рамасы және бекіту.", "Support frame and mounting."),
+    "pdesc.casing": ("Корпус насоса; давление и поток жидкости.", "Сорғы корпусы; сұйықтық қысымы мен ағыны.",
+                     "Pump housing; liquid pressure and flow."),
+    "pdesc.impeller": ("Рабочее колесо; кавитация и дисбаланс.", "Жұмыс доңғалағы; кавитация және теңгерімсіздік.",
+                       "Impeller; cavitation and imbalance."),
+    "pdesc.suction": ("Вход насоса; связан с расходом.", "Сорғының кірісі; шығынмен байланысты.", "Pump inlet; linked to flow."),
+    "pdesc.discharge": ("Выход насоса; связан с давлением.", "Сорғының шығысы; қысыммен байланысты.", "Pump outlet; linked to pressure."),
+    "pdesc.drive": ("Приводной двигатель; ток, нагрузка, нагрев обмотки.", "Жетек қозғалтқышы; ток, жүктеме, орамның қызуы.",
+                    "Drive motor; current, load and winding heat."),
+    "pdesc.blades": ("Крыльчатка; дисбаланс даёт вибрацию 1×.", "Қалақшалы доңғалақ; теңгерімсіздік 1× дірілін береді.",
+                     "Fan wheel; imbalance shows as 1× vibration."),
+    "pdesc.shroud": ("Обечайка и входной коллектор; общая вибрация.", "Қаптама және кіріс коллекторы; жалпы діріл.",
+                     "Shroud and inlet; overall vibration."),
+    "pdesc.gears": ("Зубчатая пара; износ и перегрузка.", "Тісті жұп; тозу және шамадан тыс жүктеме.", "Gear pair; wear and overload."),
+    "pdesc.input": ("Быстроходный вал от двигателя; вибрация 1×, ток.", "Қозғалтқыштан келетін жылдам білік; 1× діріл, ток.",
+                    "High-speed shaft from the motor; 1× vibration, current."),
+    "pdesc.output": ("Тихоходный вал к механизму; нагрузка.", "Механизмге баратын баяу білік; жүктеме.",
+                     "Low-speed shaft to the machine; load."),
+    "pdesc.cover": ("Смотровая крышка корпуса.", "Корпустың қарау қақпағы.", "Housing inspection cover."),
+    # ---- UX-11: model performance (validation, not hidden test)
+    "me.perf_title": ("Качество модели на валидации", "Модельдің валидациядағы сапасы", "Model performance on validation"),
+    "me.perf_lead": ("Проверка на прошлых периодах с устройствами, скрытыми от обучения. Это не результат на скрытом тесте организаторов. "
+                     "Все числа взяты из отчётов в experiments/, сравнение с базовой моделью организаторов на тех же строках.",
+                     "Оқытудан жасырылған құрылғылармен өткен кезеңдерде тексеру. Бұл ұйымдастырушылардың жасырын тестіндегі нәтиже емес. "
+                     "Барлық сандар experiments/ есептерінен алынған, ұйымдастырушылардың базалық моделімен сол жолдарда салыстырылған.",
+                     "Checked on past periods with assets held out of training. These are not scores on the organizers' hidden test. "
+                     "Every number comes from the reports in experiments/, compared with the organizer baseline on the same rows."),
+    "me.perf_metric": ("Показатель", "Көрсеткіш", "Measure"),
+    "me.perf_model": ("Модель", "Модель", "Model"),
+    "me.perf_base": ("Базовая", "Базалық", "Baseline"),
+    "me.perf_ap": ("Average Precision, ранжирование риска (окна {w})", "Average Precision, қауіпті саралау ({w} терезелері)",
+                   "Average Precision, risk ranking (windows {w})"),
+    "me.perf_ap_pool": ("Average Precision, три непересекающихся окна, {n} строк", "Average Precision, үш қиылыспайтын терезе, {n} жол",
+                        "Average Precision, three disjoint windows, {n} rows"),
+    "me.perf_f1": ("Macro-F1, вид неисправности (окна {w})", "Macro-F1, ақау түрі ({w} терезелері)", "Macro-F1, fault type (windows {w})"),
+    "me.perf_hi": ("Строки с оценкой ≥50%, после которых отказ произошёл в течение 7 дней", "Бағасы ≥50% жолдардан кейін 7 күн ішінде істен шығу болғандары",
+                   "Rows scored ≥50% followed by a failure within 7 days"),
+    "me.perf_false": ("Лишние осмотры в день при 5 осмотрах в день (окно {w})", "Күніне 5 тексеруде күніне артық тексерулер ({w} терезесі)",
+                      "Unneeded inspections per day at 5 per day (window {w})"),
+    "me.perf_det": ("Отказы, замеченные заранее (оценка ≥50%), из {n}", "Алдын ала байқалған істен шығулар (баға ≥50%), {n} ішінен",
+                    "Failures flagged in advance (score ≥50%), of {n}"),
+    "me.perf_lead3": ("Замечены за 3+ дня (полные эпизоды)", "3+ күн бұрын байқалды (толық эпизодтар)", "Flagged 3+ days ahead (complete episodes)"),
+    "me.perf_leadmed": ("Медиана упреждения, дней", "Алдын ала ескертудің медианасы, күн", "Median lead time, days"),
+    "me.perf_new_ap": ("Новые устройства: Average Precision (окна {w})", "Жаңа құрылғылар: Average Precision ({w} терезелері)",
+                       "New assets: Average Precision (windows {w})"),
+    "me.perf_new_det": ("Новые устройства: отказы, замеченные заранее, из {n}", "Жаңа құрылғылар: алдын ала байқалған істен шығулар, {n} ішінен",
+                        "New assets: failures flagged in advance, of {n}"),
+    "me.perf_defs": ("Average Precision (0–1) оценивает, насколько строки перед отказом стоят выше остальных; Macro-F1 (0–1) — точность вида "
+                     "неисправности на строках перед отказом, в среднем по видам. Окно valA-B — дни A…B−1 обучающего периода; модель обучена на днях до окна. "
+                     "Эпизод — непрерывная серия дней перед одним отказом; упреждение — дни от первой оценки ≥50% до отказа. "
+                     "Лишний осмотр — осмотр устройства, у которого в следующие 7 дней отказа не было.",
+                     "Average Precision (0–1) істен шығу алдындағы жолдардың қаншалықты жоғары тұрғанын бағалайды; Macro-F1 (0–1) — істен шығу "
+                     "алдындағы жолдарда ақау түрінің дәлдігі, түрлер бойынша орташа. valA-B терезесі — оқыту кезеңінің A…B−1 күндері; модель терезеге дейінгі күндерде оқытылған. "
+                     "Эпизод — бір істен шығу алдындағы үздіксіз күндер; алдын ала ескерту — ≥50% алғашқы бағадан істен шығуға дейінгі күндер. "
+                     "Артық тексеру — келесі 7 күнде істен шықпаған құрылғыны тексеру.",
+                     "Average Precision (0–1) measures how well rows before a failure rank above the rest; Macro-F1 (0–1) is fault-type accuracy "
+                     "on rows before a failure, averaged over types. Window valA-B = days A…B−1 of the training period; the model was trained on days before it. "
+                     "An episode is the run of days before one failure; lead time = days from the first score ≥50% to the failure. "
+                     "An unneeded inspection is one of an asset that did not fail in the next 7 days."),
     "ex.search": ("Поиск", "Іздеу", "Search"),
     "ex.type": ("Тип", "Түрі", "Type"),
     "ex.shop": ("Цех", "Цех", "Workshop"),
@@ -529,9 +680,9 @@ S: dict[str, tuple[str, str, str]] = {
     "m3d.fallback": ("Интерактивная модель недоступна. Показания по узлам:",
                      "Интерактивті модель қолжетімсіз. Тораптар бойынша көрсеткіштер:",
                      "Interactive model unavailable. Readings by part:"),
-    "m3d.region": ("Предлагаемая зона осмотра по отклонению датчика (условно).",
-                   "Датчик ауытқуы бойынша ұсынылатын тексеру аймағы (шартты).",
-                   "Suggested inspection region based on sensor deviation (conceptual)."),
+    "m3d.region": ("Предлагаемая зона осмотра по отклонению датчика (условно, не подтверждённое повреждение).",
+                   "Датчик ауытқуы бойынша ұсынылатын тексеру аймағы (шартты, расталған зақым емес).",
+                   "Suggested inspection region based on sensor deviation (conceptual, not confirmed damage)."),
     "m3d.model": ("3D-модель", "3D-модель", "3D model"),
     "m3d.std": ("Стандартная", "Стандартты", "Standard"),
     "m3d.hd": ("Детальная (прототип)", "Толық (прототип)", "Detailed (prototype)"),
@@ -550,7 +701,10 @@ KK_REVIEW = ["ov.claim_hi", "ov.reveal_msg", "rank", "tm.day_of", "cal.day_fmt",
              "more.timemachine", "ctl.display", "ins.lead", "ins.load_sub", "as.flow_more", "me.lead", "me.rule_past",
              "me.rule_text", "nav.timemachine", "more.timemachine", "tm.lead2", "tm.delta", "tm.fault_cat",
              "tm.region", "tm.alert_days", "tm.out_hint", "tm.when", "m3d.region", "m3d.hd", "m3d.hd_note",
-             "reading.observed", "reading.carried", "reading.unknown", "as.check_item", "dev.now_norm", "dev.na_load", "dev.na_hist"]
+             "reading.observed", "reading.carried", "reading.unknown", "as.check_item", "dev.now_norm", "dev.na_load", "dev.na_hist", "ex.cols_help", "tm.lead_short", "tm.lead_more",
+             "ctl.bad_day", "as.missing", "fault.na", "fault.na_note", "fault.app", "ov.check_val", "as.sec_risk", "cmp.sum_risk",
+             "cmp.sum_sig", "cmp.sum_none", "cmp.sum_note", "me.perf_lead", "me.perf_hi", "me.perf_false", "me.perf_defs",
+             "pdesc.housing", "pdesc.bearing", "pdesc.coupling", "pdesc.input", "pdesc.output"]
 
 # Conceptual equipment parts (names only; mounting positions of sensors are NOT in the data).
 PARTS = {

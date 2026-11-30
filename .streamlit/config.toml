@@ -36,7 +36,7 @@ dataframeBorderColor = "#e4e7eb"
 redColor = "#d92d20"
 orangeColor = "#f2a20c"
 blueColor = "#00718c"
-grayColor = "#626d7c"
+grayColor = "#5a6472"
 chartCategoricalColors = ["#0086a3", "#6a4ce2"]
 
 # Designed dark theme (not an inversion): graphite surfaces, same risk semantics, re-measured contrasts.
@@ -53,7 +53,7 @@ dataframeBorderColor = "#252b31"
 redColor = "#f2564b"
 orangeColor = "#f2a20c"
 blueColor = "#5fcfe2"
-grayColor = "#8b95a0"
+grayColor = "#9ba5b0"
 chartCategoricalColors = ["#2bb0c8", "#9b82f5"]
 
 [[theme.fontFaces]]
