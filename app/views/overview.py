@@ -58,8 +58,9 @@ with left:
              + (f'<div class="q-caption" style="margin-top:1rem">'
                 f'{tr("ov.level_note", lang, label=i18n.band_label(focus.status, lang), note=note)}</div>' if note else "")
              + ('' if hi else f'<div class="q-caption">{tr("low.noguarantee", lang)}</div>'))
-    # desktop: facts under the risk (unchanged); phone: the primary action right under the risk, facts after it
-    st.html(head + f'<div class="q-desk">{facts}</div>')
+    # every width: the primary action right under the risk, then the facts and the validation note (QA-13: on
+    # 1366x768 / 1440x900 the facts above the buttons pushed "Open ..." below the first screen)
+    st.html(head)
     st.write("")
     with st.container(horizontal=True, gap="small"):
         if st.button(tr("open_card", lang, id=focus.asset_id), type="primary", icon=":material/arrow_forward:",
@@ -68,10 +69,10 @@ with left:
             st.switch_page("views/asset.py", query_params={**ui.state_params(ctx), "asset": focus.asset_id})
         if st.button(tr("plan", lang), type="secondary", icon=":material/event_available:", key="hero_plan"):
             st.switch_page("views/calendar.py", query_params=ui.state_params(ctx))
-    st.html(f'<div class="q-mob">{facts}</div>')
+    st.html(f'<div class="q-after">{facts}</div>')
 with right:
     with st.container(border=True):
-        st.html(f'<div class="q-section">{tr("ov.queue_title", lang, d=f"{ctx.day:%d.%m.%Y}")}</div>'
+        st.html(f'<div class="q-section" data-ic="checklist">{tr("ov.queue_title", lang, d=f"{ctx.day:%d.%m.%Y}")}</div>'
                 f'<div class="q-section-sub">{tr("ov.queue_sub", lang)}</div>')
         html, shown_sep = ['<div class="q-q">'], False
         for it in items:
@@ -80,8 +81,11 @@ with right:
                 shown_sep = True
             ev, _d, _s = evidence_for(ctx, it)
             html.append(ui.queue_row(it.rank, it, ev, lang, selected=it is focus and hl is not None,
-                                     href=ui.href(ctx, "asset", asset=it.asset_id)))
+                                     href=ui.href(ctx, "asset", asset=it.asset_id), inapp=True))
         st.html("".join(html) + "</div>")
+        n_render = st.session_state["_ov_n"] = st.session_state.get("_ov_n", 0) + 1   # one-time token per render
+        islands.row_links({it.asset_id: ("views/asset.py", {**ui.state_params(ctx), "asset": it.asset_id, "go": f"{it.asset_id}~{n_render}"})
+                           for it in items})
         short = [it for it in items if it.hist_days < SHORT_HISTORY_DAYS]
         if short:
             ui.callout(tr("ov.short_warn", lang, n=len(short), d=SHORT_HISTORY_DAYS), "warn")
@@ -101,7 +105,7 @@ with m_col:
                       height=440, lang=lang)
 with f_col:
     with st.container(border=True):
-        st.html(f'<div class="q-section">{tr("ov.fleet_title", lang)}</div>'
+        st.html(f'<div class="q-section" data-ic="scatter_plot">{tr("ov.fleet_title", lang)}</div>'
                 f'<div class="q-section-sub">{tr("ov.fleet_sub", lang, n=n)}</div>')
         pts = [{"id": r.asset_id, "r": float(r.risk_7d), "s": r.status, "type": i18n.atype(r.asset_type, lang),
                 "shop": ui.shop(r.workshop, lang), "fault": i18n.fault_for(r.fault_type, r.asset_type, lang), "label": i < 3}
@@ -115,7 +119,7 @@ with f_col:
         up = ctx.upto()
         c = (up.groupby(["date", "status"]).size().unstack(fill_value=0)
              .reindex(columns=["high", "medium"], fill_value=0).tail(14))
-        st.html(f'<div class="q-section">{tr("ov.trend_title", lang)}</div>'
+        st.html(f'<div class="q-section" data-ic="show_chart">{tr("ov.trend_title", lang)}</div>'
                 f'<div class="q-section-sub">{tr("ov.trend_sub", lang)}</div>')
         islands.timeline([d.date().isoformat() for d in c.index],
                          [{"name": tr("ov.stat_hi", lang), "values": c.high.astype(int).tolist(), "color": K["critical"], "label": "▲"},

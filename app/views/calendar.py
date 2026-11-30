@@ -57,7 +57,7 @@ for it in q["items"]:
                 f'{ui.shop(it["workshop"], lang)}</span><div class="why">{why}</div></div>'
                 f'<div class="p">{fmt_risk(it["risk_7d"])}</div></a>')
 with st.container(border=True):
-    st.html(f'<div class="q-section">{tr("cal.queue_title", lang, d=f"{sel:%d.%m.%Y}")}</div>'
+    st.html(f'<div class="q-section" data-ic="checklist">{tr("cal.queue_title", lang, d=f"{sel:%d.%m.%Y}")}</div>'
             f'<div class="q-section-sub">{tr("cal.queue_sub", lang, k=plan[sel], c=cap, h=h, m=m)}</div>'
             f'<div class="q-q">{"".join(rows)}</div>'
             f'<div class="q-caption">{tr("cal.plan_note", lang)} {tr("low.noguarantee", lang)}</div>')
@@ -76,7 +76,7 @@ if sel != ctx.day and st.button(tr("cal.goto", lang), icon=":material/radar:", t
     st.switch_page("views/overview.py")
 
 # ================================================================ supporting: workload by day (pick a day)
-st.html(f'<div class="q-gap" style="height:var(--s-8)"></div><div class="q-subhead">{tr("ins.load_title", lang)}</div>'
+st.html(f'<div class="q-gap" style="height:var(--s-8)"></div><div class="q-subhead" data-ic="calendar_month">{tr("ins.load_title", lang)}</div>'
         f'<div class="q-section-sub">{tr("cal.lead", lang)} {tr("ins.load_sub", lang)}</div>')
 months = sorted({(d.year, d.month) for d in ctx.dates})
 cols = st.columns(len(months), gap="large")

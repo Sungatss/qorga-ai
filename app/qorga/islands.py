@@ -81,6 +81,29 @@ def theme_guard(want: str) -> None:
     _island('<span hidden></span>', GUARD_JS, {"want": want})
 
 
+# ------------------------------------------------------------------------------------- in-app row links
+ROWLINK_JS = r"""
+if(window.__qRowLinks) return; window.__qRowLinks=1;
+document.addEventListener('click',e=>{
+  if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey) return;
+  const a=e.target.closest&&e.target.closest('a[data-inapp]'); if(!a) return;
+  const t=document.querySelector('.st-key-qlink_'+a.dataset.inapp+' a'); if(!t) return;   // no proxy: normal page load
+  e.preventDefault(); t.click();
+},true);
+"""
+
+
+def row_links(links: dict[str, tuple]) -> None:
+    """QA-13: queue rows are real <a href> links (direct links, new tabs, no-JS keep working). A plain click on a
+    row marked data-inapp is forwarded to a hidden st.page_link with the same target, which Streamlit handles inside
+    the app (no page reload, no blank screen while the front end restarts). links: asset_id -> (page, query_params)."""
+    with st.container(key="q_rowlinks"):
+        for aid, (page, params) in links.items():
+            with st.container(key=f"qlink_{aid}"):
+                st.page_link(page, label=aid, query_params=params)
+    _island('<span hidden></span>', ROWLINK_JS, {})
+
+
 # ----------------------------------------------------------------------------------------- timeline
 TIMELINE_JS = r"""
 const root=$('.c'), tip=$('.tip'), f=n=>Math.round(n*FS);

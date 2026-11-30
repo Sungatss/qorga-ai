@@ -84,7 +84,10 @@ def reading_value(reading: dict, unit: str, lang: str) -> str:
             f"({i18n.reading_freshness(reading.get('age_days'), lang)})")
 
 
-def queue_row(rank: int, row, ev: list[dict], lang: str, selected: bool = False, href: str | None = None) -> str:
+def queue_row(rank: int, row, ev: list[dict], lang: str, selected: bool = False, href: str | None = None,
+              inapp: bool = False) -> str:
+    """inapp=True: a plain click is handed to a hidden st.page_link (islands.row_links), so the card opens inside
+    the app instead of reloading the page; the real href stays for new tabs, middle click and no-JS."""
     band = row.status
     hist = f", {tr('hist_short', lang, n=int(row.hist_days))}" if row.hist_days < 30 else ""
     cond = tr("if_failure_lc", lang)
@@ -94,7 +97,8 @@ def queue_row(rank: int, row, ev: list[dict], lang: str, selected: bool = False,
     head = (f'<span class="mark" aria-hidden="true"></span><span class="id">{escape(row.asset_id)}</span>'
             f'<span class="where">{escape(i18n.atype(row.asset_type, lang))}, {escape(shop(row.workshop, lang))}{hist}</span>')
     why = f'<div class="why">{escape(level)}{escape(cond)}: {escape(i18n.fault_for(row.fault_type, row.asset_type, lang))}; {short_why(ev, lang)}</div>'
-    tagname = f'a href="{escape(href)}" target="_self"' if href else "div"
+    proxy = f' data-inapp="{escape(row.asset_id)}"' if href and inapp else ""
+    tagname = f'a href="{escape(href)}" target="_self"{proxy}' if href else "div"
     close = "a" if href else "div"
     cur = ' aria-current="true"' if selected else ""
     return (f'<{tagname} class="q-qrow {band}{" sel" if selected else ""}"{cur}><div class="n">{rank}</div>'

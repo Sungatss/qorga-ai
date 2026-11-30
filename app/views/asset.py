@@ -69,7 +69,7 @@ with left:
     best_app = next((c for c, _s in ranking if i18n.applicable(c, row.asset_type)), None)
     st.html(f'<div class="q-page">{pick}<span> {i18n.atype(row.asset_type, lang)}, {ui.shop(row.workshop, lang)}</span></div>'
             f'<div class="q-plateline">{plate}</div>'
-            f'<div class="q-subhead q-sec">{tr("as.sec_risk", lang)}</div>'
+            f'<div class="q-subhead q-sec" data-ic="speed">{tr("as.sec_risk", lang)}</div>'
             f'<div class="q-metric"><div class="big">{fmt_risk(row.risk_7d)}</div><div class="side">{ui.tag(band, lang)}'
             f'<div class="cap">{tr("risk7", lang)}</div>'
             f'<div class="cap">{tr("rank", lang, r=f"<b>{int(row.rank_in_date)}</b>", n=len(day), d=f"{ctx.day:%d.%m.%Y}")}</div></div></div>'
@@ -84,7 +84,7 @@ with left:
     if row.hist_days < SHORT_HISTORY_DAYS:
         ui.callout(tr("as.short_hist", lang, n=int(row.hist_days)), "warn")
     if checks:
-        st.html(f'<div class="q-subhead q-sec" style="margin-top:var(--s-6)">{tr("as.check_title", lang)}</div>'
+        st.html(f'<div class="q-subhead q-sec q-act-sec" data-ic="fact_check">{tr("as.check_title", lang)}</div>'
                 f'<ol class="q-steps">{"".join(checks)}</ol><div class="q-caption">{tr("as.check_note", lang)}</div>')
     st.write("")
     with st.container(horizontal=True, gap="small"):
@@ -107,12 +107,12 @@ st.html('<div class="q-gap"></div>')
 c1, c2 = st.columns([7, 5], gap="large")
 with c1:
     with st.container(border=True):
-        st.html(f'<div class="q-section">{tr("as.why_title", lang)}</div>'
+        st.html(f'<div class="q-section" data-ic="sensors">{tr("as.why_title", lang)}</div>'
                 f'<div class="q-section-sub">{tr("as.why_sub", lang, f=i18n.fault_for(row.fault_type, row.asset_type, lang))}</div>'
                 + (ui.deviation_rows(ev, lang) if ev else ui.callout_html(tr("as.no_ev", lang))))
 with c2:
     with st.container(border=True):
-        st.html(f'<div class="q-section">{tr("if_failure", lang)}</div>'
+        st.html(f'<div class="q-section" data-ic="troubleshoot">{tr("if_failure", lang)}</div>'
                 f'<div class="q-section-sub">{tr("as.fault_sub", lang)}</div>'
                 + ui.fault_list(ranking, fmt_score, lang=lang, asset_type=row.asset_type)
                 + f'<div class="q-caption">{tr("as.fault_note", lang)}</div>')
@@ -120,7 +120,7 @@ with c2:
 # ================================================================ supporting: explanation RU / KZ / EN (official requirement)
 st.html('<div style="height:1.5rem"></div>')
 with st.container(border=True):
-    st.html(f'<div class="q-section">{tr("as.expl_title", lang)}</div>')
+    st.html(f'<div class="q-section" data-ic="notes">{tr("as.expl_title", lang)}</div>')
     order = [lang] + [lg for lg in LANGS if lg != lang]
     tabs = st.tabs([LANG_NAME[lg] for lg in order])
     for tab, lg in zip(tabs, order):
@@ -138,7 +138,7 @@ with st.container(border=True):
 # ================================================================ supporting: trends
 st.html('<div class="q-gap"></div>')
 with st.container(border=True):
-    st.html(f'<div class="q-section">{tr("as.risk_title", lang)}</div>'
+    st.html(f'<div class="q-section" data-ic="show_chart">{tr("as.risk_title", lang)}</div>'
             f'<div class="q-section-sub">{tr("as.risk_sub", lang)}</div>')
     hr = ctx.upto()[ctx.upto().asset_id == pick].sort_values("date").tail(30)
     islands.timeline([d.date().isoformat() for d in hr.date],
@@ -153,7 +153,7 @@ sigs = [s for s in FAULT_SIGNALS[row.fault_type] if not h45[SIGNALS[s][0]].isna(
 if sigs:
     st.html('<div style="height:1.5rem"></div>')
     with st.container(border=True):
-        st.html(f'<div class="q-section">{tr("as.sens_title", lang)}</div>'
+        st.html(f'<div class="q-section" data-ic="show_chart">{tr("as.sens_title", lang)}</div>'
                 f'<div class="q-section-sub">{tr("as.sens_sub", lang)}</div>')
         cols = st.columns(len(sigs), gap="large")
         x = [d.date().isoformat() for d in h45.date]
@@ -170,7 +170,7 @@ if sigs:
                                  height=200, unit=u, dec=dec, aria=tr("as.sens_aria", lang, s=name), rpad=52)
 
 # ================================================================ advanced
-st.html(f'<div class="q-gap" style="height:2rem"></div><div class="q-subhead q-sec">{tr("as.sec_tech", lang)}</div>')
+st.html(f'<div class="q-gap" style="height:2rem"></div><div class="q-subhead q-sec" data-ic="info">{tr("as.sec_tech", lang)}</div>')
 top_ev = ev[0] if ev else None
 part = islands.SIGNAL_PART[row.asset_type].get(top_ev["signal"]) if top_ev else None
 with st.expander(tr("as.flow_more", lang), icon=":material/linear_scale:"):
