@@ -69,9 +69,19 @@ def short_why(ev: list[dict], lang: str = "ru") -> str:
     e = ev[0]
     name = i18n.signal(e["signal"], lang)
     chg = e.get("change_pct")
+    age = escape(i18n.reading_freshness(e.get("age_days"), lang))
     if chg is None or chg != chg:
-        return f"{escape(name)}: {e['value']:.{DECIMALS.get(e['unit'], 2)}f} {escape(i18n.unit(e['unit'], lang))}"
-    return f"{escape(name)} {chg:+.0f}% {escape(tr('to_norm', lang))}"
+        return f"{escape(name)}: {e['value']:.{DECIMALS.get(e['unit'], 2)}f} {escape(i18n.unit(e['unit'], lang))} ({age})"
+    return f"{escape(name)} {chg:+.0f}% {escape(tr('to_norm', lang))} ({age})"
+
+
+def reading_value(reading: dict, unit: str, lang: str) -> str:
+    """Plain text for comparison/flow summaries; preserves the reading, adds age."""
+    v = reading.get("value")
+    if v is None or v != v:
+        return "—"
+    return (f"{v:.{DECIMALS.get(unit, 2)}f} {i18n.unit(unit, lang)} "
+            f"({i18n.reading_freshness(reading.get('age_days'), lang)})")
 
 
 def queue_row(rank: int, row, ev: list[dict], lang: str, selected: bool = False, href: str | None = None) -> str:
@@ -118,9 +128,8 @@ def deviation_rows(ev: list[dict], lang: str = "ru") -> str:
         d7 = e.get("delta_7d")
         if d7 is not None and d7 == d7:
             sub += tr("dev.d7", lang, d=f"{d7:+.{dec}f}")
-        stale = ""
-        if e.get("age_days") and e["age_days"] == e["age_days"] and e["age_days"] > 0:
-            stale = f'<span class="stale">{escape(tr("dev.stale", lang, n=int(e["age_days"])))}</span>'
+        cls = "q-note" if e.get("age_days") == 0 else "stale"
+        stale = f'<span class="{cls}">{escape(i18n.reading_freshness(e.get("age_days"), lang))}</span>'
         rows.append(f'<div class="q-dev"><div class="nm">{escape(name)}<small>{escape(sub)}</small>{stale}</div>'
                     f'{bar}<div class="v">{val}</div></div>')
     return "".join(rows)
@@ -145,7 +154,8 @@ def flow_html(ev: dict | None, risk: float, band: str, part_name: str | None, la
     if ev:
         dec = DECIMALS.get(ev["unit"], 2)
         u = i18n.unit(ev["unit"], lang)
-        steps.append(("sensors", tr("as.flow.reading", lang), f'{ev["value"]:.{dec}f} {u}', i18n.signal(ev["signal"], lang), ""))
+        steps.append(("sensors", tr("as.flow.reading", lang), reading_value(ev, ev["unit"], lang),
+                      i18n.signal(ev["signal"], lang), ""))
         chg, ref = ev.get("change_pct"), ev.get("reference")
         if chg is not None and chg == chg:
             w = min(abs(chg), 200) / 200 * 100

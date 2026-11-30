@@ -105,9 +105,7 @@ with st.container(border=True):
         ta, tb = s["target"], s["peer"]
         if ta["value"] is None and tb["value"] is None:
             continue
-        dec = ui.DECIMALS.get(s["unit"], 2)
-        u = i18n.unit(s["unit"], lang)
-        fmtv = lambda r: "—" if r["value"] is None else f"{r['value']:.{dec}f} {u}"  # noqa: E731
+        fmtv = lambda r: ui.reading_value(r, s["unit"], lang)  # noqa: E731
         rows.append({"name": i18n.signal(s["signal"], lang), "sub": f"{a}: {fmtv(ta)}   {b}: {fmtv(tb)}",
                      "a": ta["change_pct"], "b": tb["change_pct"],
                      "_k": max(abs(ta["change_pct"] or 0), abs(tb["change_pct"] or 0))})

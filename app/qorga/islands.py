@@ -28,7 +28,7 @@ def _base_css(K: dict, fs: float) -> str:
     return f"""
 R {{ position:relative; font-family:inherit; color:{K['ink']}; }}
 R .tip {{ position:absolute; pointer-events:none; background:{K['surface']}; border:1px solid {K['hairline']}; border-radius:10px;
-  padding:.45rem .6rem; font-size:{12 * fs:.0f}px; line-height:1.45; color:{K['ink']}; box-shadow:{K['tip_shadow']};
+  padding:.45rem .6rem; font-size:{13 * fs:.0f}px; line-height:1.45; color:{K['ink']}; box-shadow:{K['tip_shadow']};
   opacity:0; transform:translateY(4px); transition-property:opacity,transform; transition-duration:150ms;
   transition-timing-function:cubic-bezier(0.23,1,0.32,1); white-space:nowrap; z-index:5; left:0; top:0; }}
 R .tip.on {{ opacity:1; transform:none; }}
@@ -50,7 +50,8 @@ def _island(body: str, script: str, data: dict, css: str = "") -> None:
     uid = "qi" + hashlib.sha1((body + script + payload + css + json.dumps(K) + str(fs)).encode()).hexdigest()[:12]
     style = (_base_css(K, fs) + css).replace("R ", f"#{uid} ").replace("R{", f"#{uid}{{").replace("R.", f"#{uid}.").replace("R:", f"#{uid}:")
     code = ("(()=>{let tries=0; const go=()=>{ const R=document.getElementById(" + json.dumps(uid) + ");"
-            "if(!R){ if(tries++<400) requestAnimationFrame(go); return; } const $=q=>R.querySelector(q);"
+            "if(!R){ if(tries++<400) requestAnimationFrame(go); return; } "
+            "if(R.dataset.qInit) return; R.dataset.qInit='1'; const $=q=>R.querySelector(q);"
             f"const D={payload};const K={json.dumps(K)};const FS={fs};"
             f"const REDUCED={REDUCED};" + script + " }; go(); })();")
     b64 = base64.b64encode(code.encode("utf-8")).decode("ascii")
@@ -98,20 +99,20 @@ function draw(){
   let s=`<svg width="${W}" height="${H}" role="img" aria-label="${D.aria}">`;
   const tk=[]; if(D.dec===0&&!D.pct){ const st=Math.max(1,Math.ceil((hi-lo)/4)); for(let v=Math.ceil(lo);v<=hi;v+=st) tk.push(v); } else { for(let k=0;k<=4;k++) tk.push(lo+(hi-lo)*k/4); }
   for(const v of tk){ const y=ys(v);
-    s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y}" y2="${y}" stroke="${K.grid}"/><text x="${m.l-8}" y="${y+4}" text-anchor="end" font-size="${f(11)}" fill="${K.ink3}">${D.pct?Math.round(v)+'%':v.toFixed(D.tickdec)}</text>`; }
+    s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y}" y2="${y}" stroke="${K.grid}"/><text x="${m.l-8}" y="${y+4}" text-anchor="end" font-size="${f(12)}" fill="${K.ink3}">${D.pct?Math.round(v)+'%':v.toFixed(D.tickdec)}</text>`; }
   const step=Math.max(1,Math.round(n/(W<520?3:5)));
-  for(let i=0;i<n;i+=step){ s+=`<text x="${xs(i)}" y="${H-6}" text-anchor="middle" font-size="${f(11)}" fill="${K.ink3}">${dd(D.x[i])}</text>`; }
+  for(let i=0;i<n;i+=step){ s+=`<text x="${xs(i)}" y="${H-6}" text-anchor="middle" font-size="${f(12)}" fill="${K.ink3}">${dd(D.x[i])}</text>`; }
   (D.thresholds||[]).forEach(t=>{ const y=ys(t.y); if(y<m.t||y>m.t+h) return;
-    s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y}" y2="${y}" stroke="${t.color}" stroke-dasharray="3 4" stroke-width="1"/><text x="${W-m.r+6}" y="${y+4}" font-size="${f(11)}" fill="${t.text||t.color}">${t.label}</text>`; });
+    s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y}" y2="${y}" stroke="${t.color}" stroke-dasharray="3 4" stroke-width="1"/><text x="${W-m.r+6}" y="${y+4}" font-size="${f(12)}" fill="${t.text||t.color}">${t.label}</text>`; });
   if(D.band){ let top='',bot=''; D.band.hi.forEach((v,i)=>{ if(v!==null) top+=(top?'L':'M')+xs(i)+' '+ys(v); });
     for(let i=D.band.lo.length-1;i>=0;i--){ const v=D.band.lo[i]; if(v!==null) bot+='L'+xs(i)+' '+ys(v); }
     if(top) s+=`<path d="${top}${bot}Z" fill="${K.sunken}" opacity=".9"/>`; }
   (D.marks||[]).forEach(mk=>{ if(mk.i>shown) return; const x=xs(mk.i);
-    s+=`<line x1="${x}" x2="${x}" y1="${m.t}" y2="${m.t+h}" stroke="${K.ink3}" stroke-dasharray="2 3"/><text x="${x+5}" y="${m.t+f(11)}" font-size="${f(11)}" fill="${K.ink2}">${mk.label}</text>`; });
+    s+=`<line x1="${x}" x2="${x}" y1="${m.t}" y2="${m.t+h}" stroke="${K.ink3}" stroke-dasharray="2 3"/><text x="${x+5}" y="${m.t+f(11)}" font-size="${f(12)}" fill="${K.ink2}">${mk.label}</text>`; });
   D.series.forEach((se,j)=>{ let d='', pen=false; se.values.forEach((v,i)=>{ if(v===null||i>shown){pen=false;return;} d+=(pen?'L':'M')+xs(i).toFixed(1)+' '+ys(v).toFixed(1); pen=true; });
     s+=`<path d="${d}" fill="none" stroke="${se.color}" stroke-width="${(se.width||2)*(FS>1?1.2:1)}" stroke-linejoin="round" stroke-linecap="round" ${se.dash?'stroke-dasharray="4 4"':''}/>`;
     if(se.label){ let li=Math.min(shown,se.values.length-1); while(li>0&&se.values[li]===null) li--; if(se.values[li]!==null)
-      s+=`<circle cx="${xs(li)}" cy="${ys(se.values[li])}" r="${f(4)}" fill="${se.color}" stroke="${K.surface}" stroke-width="2"/><text x="${xs(li)+8}" y="${ys(se.values[li])+4}" font-size="${f(11)}" font-weight="600" fill="${K.ink}">${se.label}</text>`; } });
+      s+=`<circle cx="${xs(li)}" cy="${ys(se.values[li])}" r="${f(4)}" fill="${se.color}" stroke="${K.surface}" stroke-width="2"/><text x="${xs(li)+8}" y="${ys(se.values[li])+4}" font-size="${f(12)}" font-weight="600" fill="${K.ink}">${se.label}</text>`; } });
   if(D.upto!==null){ const x=xs(shown); s+=`<line x1="${x}" x2="${x}" y1="${m.t}" y2="${m.t+h}" stroke="${K.ink}" stroke-width="1.5"/>`;
     if(D.readout){ const v=D.series[0].values[shown]; s+=`<text x="${m.l}" y="${f(16)}" font-size="${f(15)}" font-weight="500" fill="${K.ink}">${D.x[shown].slice(8,10)}.${D.x[shown].slice(5,7)}.${D.x[shown].slice(0,4)}: ${fmt(v)}</text>`; } }
   s+=`<line id="cx" x1="0" x2="0" y1="${m.t}" y2="${m.t+h}" stroke="${K.ink3}" stroke-width="1" opacity="0"/>`;
@@ -161,7 +162,7 @@ function draw(){
   const z20=xs(0.2), z50=xs(0.5);
   s+=`<rect x="${z20}" y="${m.t-6}" width="${z50-z20}" height="${H-m.t-m.b+12}" rx="10" fill="${K.serious_soft}"/>`;
   s+=`<rect x="${z50}" y="${m.t-6}" width="${W-m.r-z50}" height="${H-m.t-m.b+12}" rx="10" fill="${K.critical_soft}"/>`;
-  [0.001,0.01,0.2,0.5,1].forEach(v=>{ const x=xs(v); s+=`<text x="${x}" y="${H-8}" text-anchor="middle" font-size="${f(11)}" fill="${K.ink3}">${v<0.01?(v*100).toFixed(1):Math.round(v*100)}%</text><line x1="${x}" x2="${x}" y1="${H-m.b+4}" y2="${H-m.b+8}" stroke="${K.axis}"/>`; });
+  [0.001,0.01,0.2,0.5,1].forEach(v=>{ const x=xs(v); s+=`<text x="${x}" y="${H-8}" text-anchor="middle" font-size="${f(12)}" fill="${K.ink3}">${v<0.01?(v*100).toFixed(1):Math.round(v*100)}%</text><line x1="${x}" x2="${x}" y1="${H-m.b+4}" y2="${H-m.b+8}" stroke="${K.axis}"/>`; });
   const cy=m.t+(H-m.t-m.b)/2, R0=3*(FS>1?1.15:1), placed=[];
   const pts=D.points.slice().sort((a,b)=>a.r-b.r).map(p=>{ const x=xs(p.r); let k=0, y=cy;
     while(k<60){ y=cy+(k%2?1:-1)*Math.ceil(k/2)*(R0*2+0.6); if(!placed.some(q=>Math.abs(q.x-x)<R0*2+.4&&Math.abs(q.y-y)<R0*2+.4)) break; k++; }
@@ -174,7 +175,7 @@ function draw(){
     else mk=`<circle cx="${p.x}" cy="${p.y}" r="${R0-0.6}" fill="${K.surface}" stroke="${col}" stroke-width="1.2"/>`;
     s+=`<g class="pt" data-i="${i}">${mk}<circle cx="${p.x}" cy="${p.y}" r="9" fill="transparent"/></g>`;
     if(p.label){ const near=labels.filter(q=>Math.abs(q-p.x)<46*FS).length; labels.push(p.x);
-      s+=`<text x="${p.x}" y="${cy-14*FS-near*13*FS}" text-anchor="middle" font-size="${f(11)}" font-weight="600" fill="${K.ink}">${p.id}</text>`; } });
+      s+=`<text x="${p.x}" y="${cy-14*FS-near*13*FS}" text-anchor="middle" font-size="${f(12)}" font-weight="600" fill="${K.ink}">${p.id}</text>`; } });
   s+=`</svg>`;
   root.innerHTML=s;
   root.querySelectorAll('.pt').forEach(g=>{ g.addEventListener('pointerenter',()=>{ const p=pts[+g.dataset.i];
@@ -233,7 +234,37 @@ function gear(cx,cy,cz,r,w,axis,teeth,part){ cyl(cx,cy,cz,r,w,axis,Math.max(20,t
   const A=axis==='x'?X:axis==='y'?Y:Z; for(let i=0;i!==teeth;i++){ const a=i/teeth*2*Math.PI; const [rd,td]=radial(axis,a);
     ob(add([cx,cy,cz],mul(rd,r+0.035)),A,rd,td,w/2,0.04,0.028,part); } }
 const T=D.type; let GROUND=-1.0, CUT='z';
-if(T==='motor'){
+if(T==='motor' && D.hd){
+  // detailed TEFC induction motor (original procedural geometry, same part ids as the standard model);
+  // level of detail: half the segments on narrow or touch screens (measured ~95 -> see docs/FRONTEND.md)
+  const LOD=(innerWidth<700||matchMedia('(pointer: coarse)').matches)?0.5:1, sg=n=>Math.max(6,Math.round(n*LOD));
+  SHELL=true; cyl(0,0,0,0.78,1.9,'x',sg(48),'housing');
+  const NF=LOD<1?24:36; for(let i=0;i!==NF;i++){ const a=i/NF*2*Math.PI; if(Math.sin(a)<-0.62) continue; const [rd,td]=radial('x',a);
+    ob(mul(rd,0.845),X,rd,td,0.9,0.07,0.012,'housing'); }
+  tube(0.93,0,0,0.84,0.7,0.06,'x',sg(48),'housing'); tube(-0.93,0,0,0.84,0.7,0.06,'x',sg(48),'housing');
+  cyl(0.15,0.88,0,0.05,0.16,'y',sg(10),'housing'); tube(0.15,1.04,0,0.12,0.07,0.05,'z',sg(16),'housing');
+  for(let k=0;k!==(LOD<1?3:5);k++) tube(LOD<1?-0.5+k*0.5:-0.6+k*0.3,0,0,0.7,0.47,LOD<1?0.44:0.26,'x',sg(32),'stator');
+  tube(0.86,0,0,0.6,0.48,0.14,'x',sg(24),'stator'); tube(-0.86,0,0,0.6,0.48,0.14,'x',sg(24),'stator'); SHELL=false;
+  cyl(0,0,0,0.43,1.5,'x',sg(32),'rotor');
+  for(let i=0;i!==18;i++){ const a=i/18*2*Math.PI; const [rd,td]=radial('x',a); ob(mul(rd,0.435),X,rd,td,0.76,0.012,0.02,'rotor'); }
+  tube(0.77,0,0,0.45,0.3,0.05,'x',sg(28),'rotor'); tube(-0.77,0,0,0.45,0.3,0.05,'x',sg(28),'rotor'); cyl(0,0,0,0.11,2.3,'x',sg(16),'rotor');
+  EX=[0.55,0,0]; SHELL=true; cyl(1.02,0,0,0.8,0.12,'x',sg(48),'bearing'); SHELL=false;
+  cyl(1.13,0,0,0.5,0.1,'x',sg(32),'bearing',{r2:0.38}); cyl(1.2,0,0,0.26,0.07,'x',sg(24),'bearing'); bolts(1.08,0,0,0.7,'x',sg(8),'bearing');
+  EX=[-0.5,0,0]; SHELL=true; cyl(-1.02,0,0,0.8,0.12,'x',sg(48),'bearing2'); SHELL=false; bolts(-1.08,0,0,0.7,'x',sg(8),'bearing2');
+  EX=[-0.95,0,0]; SHELL=true; cyl(-1.4,0,0,0.8,0.56,'x',sg(40),'cowl',{r2:0.76,cap:false}); SHELL=false;
+  for(let k=1;k<=4;k++) tube(-1.69,0,0,0.16*k+0.06,0.16*k+0.02,0.03,'x',sg(32),'cowl');
+  for(let i=0;i!==8;i++){ const a=i/8*2*Math.PI; const [rd,td]=radial('x',a); ob(add([-1.69,0,0],mul(rd,0.4)),X,rd,td,0.016,0.36,0.012,'cowl'); }
+  for(let i=0;i!==9;i++){ const a=i/9*2*Math.PI; const [rd,td]=radial('x',a); ob(add([-1.3,0,0],mul(rd,0.4)),X,rd,td,0.1,0.27,0.012,'cowl'); }
+  EX=[1.0,0,0]; cyl(1.5,0,0,0.11,0.6,'x',sg(16),'coupling'); box(1.55,0.115,0,0.36,0.03,0.05,'coupling');
+  cyl(1.86,0,0,0.3,0.24,'x',sg(32),'coupling'); bolts(1.98,0,0,0.21,'x',sg(6),'coupling');
+  EX=[0,0.6,0]; box(0.25,0.95,0,0.62,0.3,0.56,'terminal'); box(0.25,1.13,0,0.68,0.06,0.62,'terminal');
+  [[-0.28,-0.25],[0.28,-0.25],[-0.28,0.25],[0.28,0.25]].forEach(([dx,dz])=>cyl(0.25+dx,1.17,dz,0.025,0.04,'y',sg(6),'terminal'));
+  cyl(0.25,0.92,0.33,0.07,0.16,'z',sg(12),'terminal'); cyl(0.25,0.92,0.42,0.09,0.05,'z',sg(12),'terminal');
+  EX=[0,-0.35,0];
+  [0.62,-0.62].forEach(sx=>[0.48,-0.48].forEach(sz=>{ box(sx,-0.82,sz,0.36,0.24,0.26,'base'); box(sx,-0.955,sz,0.46,0.04,0.36,'base'); }));
+  box(0,-0.995,0,2.2,0.04,1.4,'base');
+  GROUND=-1.02;
+} else if(T==='motor'){
   SHELL=true; cyl(0,0,0,0.8,1.9,'x',32,'housing');
   for(let i=0;i!==16;i++){ const a=i/16*2*Math.PI; if(Math.sin(a)<-0.55) continue; const [rd,td]=radial('x',a);
     ob(mul(rd,0.86),X,rd,td,0.86,0.07,0.017,'housing'); }
@@ -332,7 +363,7 @@ function render(){
   R.dataset.renderMs=(stats.reduce((a,b)=>a+b,0)/stats.length).toFixed(2); R.dataset.faces=String(faces.length);
   R.dataset.view=JSON.stringify({yaw:+yaw.toFixed(3),pitch:+pitch.toFixed(3),zoom:+zoom.toFixed(3),ex:+ex.toFixed(3),cut,sel});
 }
-let req=0; function ask(){ if(!req) req=requestAnimationFrame(()=>{ req=0; render(); }); }
+let req=0; function ask(){ if(R.isConnected===false) return; if(!req) req=requestAnimationFrame(()=>{ req=0; if(R.isConnected===false) return; render(); }); }
 // ------------------------------------------------------------ hotspots (focusable), parts list, info panel
 const markEls={};
 PARTS.filter(p=>p.num).forEach(p=>{ const b=document.createElement('button'); b.type='button'; b.className='hs '+p.level; b.textContent=p.num;
@@ -349,10 +380,10 @@ PARTS.forEach(p=>{ const b=document.createElement('button'); b.type='button'; b.
   b.addEventListener('click',()=>select(sel===p.id?null:p.id)); list.appendChild(b); partBtns[p.id]=b; });
 function select(id){ sel=id; Object.entries(partBtns).forEach(([k,b])=>b.setAttribute('aria-pressed',String(k===id)));
   if(!id){ info.hidden=true; say.textContent=''; ask(); return; }
-  const p=byId[id]; const rows=p.readings.length? p.readings.map(r=>`<li><span>${r.name}</span><em class="${r.cls}">${r.short||'—'}</em><small>${r.value}${r.norm?', '+r.norm:''}</small></li>`).join('') : `<li class="none">${D.t.no_read}</li>`;
-  info.innerHTML=`<div class="ih"><b>${p.name}</b><button type="button" class="x" aria-label="${D.t.close}"><span aria-hidden="true">close</span></button></div><ul>${rows}</ul><p>${D.t.concept}</p>`;
+  const p=byId[id]; const rows=p.readings.length? p.readings.map(r=>`<li><span>${r.name}</span><em class="${r.cls}">${r.short||'—'}</em><small>${r.value}${r.norm?', '+r.norm:''}${r.freshness?'<br>'+r.freshness:''}</small></li>`).join('') : `<li class="none">${D.t.no_read}</li>`;
+  info.innerHTML=`<div class="ih"><b>${p.name}</b><button type="button" class="x" aria-label="${D.t.close}"><span aria-hidden="true">close</span></button></div>${p.num?`<p class="rg">${D.t.region}</p>`:''}<ul>${rows}</ul><p>${D.t.concept}</p>`;
   info.hidden=false; info.querySelector('.x').addEventListener('click',()=>{ select(null); cv.focus(); });
-  say.textContent=p.name+'. '+(p.readings.map(r=>r.name+' '+r.value+(r.norm?', '+r.norm:'')+', '+r.dev).join('; ')||D.t.no_read); ask(); }
+  say.textContent=p.name+'. '+(p.readings.map(r=>r.name+' '+r.value+(r.norm?', '+r.norm:'')+', '+r.dev+(r.freshness?', '+r.freshness:'')).join('; ')||D.t.no_read); ask(); }
 // ------------------------------------------------------------ controls
 const btn=q=>$('.tb .'+q);
 btn('zin').addEventListener('click',()=>{ zoom=Math.min(2.4,zoom*1.2); ask(); });
@@ -363,7 +394,7 @@ btn('cut').addEventListener('click',()=>{ cut=!cut; btn('cut').setAttribute('ari
 const fsb=btn('full');
 if(!wrap.requestFullscreen){ fsb.hidden=true; } else {
   fsb.addEventListener('click',()=>{ if(document.fullscreenElement) document.exitFullscreen(); else wrap.requestFullscreen().catch(()=>{}); });
-  document.addEventListener('fullscreenchange',()=>{ const on=document.fullscreenElement===wrap; wrap.classList.toggle('fs',on); fsb.setAttribute('aria-pressed',String(on));
+  wrap.addEventListener('fullscreenchange',()=>{ const on=document.fullscreenElement===wrap; wrap.classList.toggle('fs',on); fsb.setAttribute('aria-pressed',String(on));
     fsb.querySelector('span').textContent=on?'fullscreen_exit':'fullscreen'; setTimeout(ask,30); }); }
 function reset(){ yaw=DEF.yaw; pitch=DEF.pitch; zoom=1; cut=false; btn('cut').setAttribute('aria-pressed','false'); setExplode(0); select(null); ask(); }
 // explode: 300 ms on-screen morph, cubic-bezier(0.77,0,0.175,1); retargets from the current value; instant under reduced motion
@@ -372,7 +403,7 @@ function bez(x1,y1,x2,y2){ return t=>{ const cx=u=>3*(1-u)*(1-u)*u*x1+3*(1-u)*u*
 const inOut=bez(0.77,0,0.175,1), out=bez(0.23,1,0.32,1); let exAnim=0;
 function setExplode(target){ exT=target; btn('expl').setAttribute('aria-pressed',String(!!target)); cancelAnimationFrame(exAnim);
   if(REDUCED){ ex=target; ask(); return; } const e0=ex, t0=performance.now(), dur=300;
-  (function step(now){ const k=Math.min(1,Math.max(0,now-t0)/dur); ex=e0+(target-e0)*inOut(k); render(); if(k!==1) exAnim=requestAnimationFrame(step); })(t0); }
+  (function step(now){ if(R.isConnected===false) return; const k=Math.min(1,Math.max(0,now-t0)/dur); ex=e0+(target-e0)*inOut(k); render(); if(k!==1) exAnim=requestAnimationFrame(step); })(t0); }
 let drag=null;
 cv.addEventListener('pointerdown',e=>{ drag={x:e.clientX,y:e.clientY,yaw,pitch,moved:false}; cv.setPointerCapture(e.pointerId); cv.classList.add('grab'); });
 cv.addEventListener('pointermove',e=>{ if(!drag) return; const dx=e.clientX-drag.x, dy=e.clientY-drag.y; if(Math.abs(dx)+Math.abs(dy)>4) drag.moved=true;
@@ -393,7 +424,7 @@ cv.addEventListener('keydown',e=>{ const k=e.key; let used=true;
   if(used){ e.preventDefault(); ask(); } });
 // first view: the model settles into place once (500 ms ease-out), skipped under reduced motion
 if(REDUCED){ render(); } else { const y1=yaw, y0=yaw-0.7, t0=performance.now();
-  (function step(now){ const k=Math.min(1,Math.max(0,now-t0)/500); yaw=y0+(y1-y0)*out(k); render(); if(k!==1) requestAnimationFrame(step); })(t0); }
+  (function step(now){ if(R.isConnected===false) return; const k=Math.min(1,Math.max(0,now-t0)/500); yaw=y0+(y1-y0)*out(k); render(); if(k!==1) requestAnimationFrame(step); })(t0); }
 let rw; new ResizeObserver(()=>{ clearTimeout(rw); rw=setTimeout(ask,60); }).observe(stage);
 """
 
@@ -425,30 +456,31 @@ R .tb button[aria-pressed="true"] {{ background:{K['ink']}; color:{K['on_ink']};
 R .tb button:focus-visible, R .pt:focus-visible, R .x:focus-visible {{ outline:2px solid {K['accent_text']}; outline-offset:2px; }}
 R .tb button:active {{ transform:scale(0.96); }}
 @media (hover: hover) {{ R .tb button:not([aria-pressed="true"]):hover, R .pt:hover {{ background:{K['sunken']}; }} }}
-R .hint {{ position:absolute; left:18px; bottom:12px; right:18px; font-size:{12 * fs:.0f}px; color:{K['ink3']}; pointer-events:none; }}
+R .hint {{ position:absolute; left:18px; bottom:12px; right:18px; font-size:{13 * fs:.0f}px; color:{K['ink3']}; pointer-events:none; }}
 R .dock {{ display:grid; grid-template-columns:minmax(0,1fr); gap:12px; padding:0 14px 14px; }}
 R .dock:has(.info:not([hidden])) {{ grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); }}
 R .parts {{ display:flex; flex-wrap:wrap; gap:6px; align-content:flex-start; }}
-R .parts .ttl {{ width:100%; font-size:{12 * fs:.0f}px; color:{K['ink3']}; margin:2px 2px 0; }}
+R .parts .ttl {{ width:100%; font-size:{13 * fs:.0f}px; color:{K['ink3']}; margin:2px 2px 0; }}
 R .pt {{ display:inline-flex; align-items:center; gap:7px; min-height:{40 * fs:.0f}px; padding:4px 12px 4px 6px; border-radius:999px;
-  border:1px solid {K['hairline']}; background:{K['surface']}; color:{K['ink']}; font:500 {13 * fs:.0f}px/1.2 inherit; cursor:pointer;
+  border:1px solid {K['hairline']}; background:{K['surface']}; color:{K['ink']}; font:500 {14 * fs:.0f}px/1.2 inherit; cursor:pointer;
   -webkit-tap-highlight-color:transparent; transition-property:background-color; transition-duration:150ms; }}
-R .pt small {{ color:{K['ink3']}; font-weight:400; font-size:{12 * fs:.0f}px; }}
+R .pt small {{ color:{K['ink3']}; font-weight:400; font-size:{13 * fs:.0f}px; }}
 R .pt i {{ width:{22 * fs:.0f}px; height:{22 * fs:.0f}px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font:700 {11 * fs:.0f}px/1 inherit;
   border:2px solid {K['ink3']}; background:{K['surface']}; font-style:normal; flex:none; }}
 R .pt i.d {{ width:{10 * fs:.0f}px; height:{10 * fs:.0f}px; border-width:1.5px; margin:0 6px; }}
 R .pt.high i {{ border-color:{K['critical']}; }} R .pt.medium i {{ border-color:{K['serious_edge']}; }}
 R .pt[aria-pressed="true"] {{ border-color:{K['ink']}; box-shadow:inset 0 0 0 1px {K['ink']}; }}
-R .info {{ background:{K['surface']}; border:1px solid {K['hairline']}; border-radius:16px; padding:12px 14px; font-size:{13 * fs:.0f}px; color:{K['ink2']}; align-self:start; }}
+R .info {{ background:{K['surface']}; border:1px solid {K['hairline']}; border-radius:16px; padding:12px 14px; font-size:{14 * fs:.0f}px; color:{K['ink2']}; align-self:start; }}
 R .info .ih {{ display:flex; justify-content:space-between; align-items:center; gap:8px; color:{K['ink']}; font-size:{15 * fs:.0f}px; }}
 R .info ul {{ list-style:none; margin:8px 0 6px; padding:0; display:grid; gap:6px; }}
 R .info li {{ display:grid; grid-template-columns:1fr auto; gap:2px 10px; align-items:baseline; padding-bottom:6px; border-bottom:1px solid {K['hairline']}; }}
 R .info li:last-child {{ border-bottom:none; }}
 R .info li span {{ color:{K['ink']}; }}
-R .info li small {{ grid-column:1 / -1; color:{K['ink3']}; font-size:{12 * fs:.0f}px; font-variant-numeric:tabular-nums; }}
+R .info li small {{ grid-column:1 / -1; color:{K['ink3']}; font-size:{13 * fs:.0f}px; font-variant-numeric:tabular-nums; }}
 R .info li em {{ font-style:normal; font-variant-numeric:tabular-nums; color:{K['ink']}; font-weight:600; font-size:{15 * fs:.0f}px; text-align:right; }}
 R .info li em.up {{ color:{K['critical_text']}; }} R .info li.none {{ display:block; }}
-R .info p {{ margin:4px 0 0; font-size:{12 * fs:.0f}px; color:{K['ink3']}; }}
+R .info p.rg {{ margin:2px 0 6px; color:{K['ink2']}; font-size:{13 * fs:.0f}px; }}
+R .info p {{ margin:4px 0 0; font-size:{13 * fs:.0f}px; color:{K['ink3']}; }}
 R .x {{ width:36px; height:36px; border-radius:50%; border:1px solid {K['hairline']}; background:transparent; color:{K['ink']}; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; }}
 R .say {{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }}
 R .fb {{ padding:18px; font-size:{14 * fs:.0f}px; color:{K['ink2']}; }}
@@ -464,8 +496,9 @@ R .wrap.fs .cv {{ touch-action:none; }}  /* full screen: vertical drag tilts ins
 """
 
 
-def machine3d(asset_type: str, parts: list[dict], *, height: int = 420, lang: str = "ru") -> None:
-    """parts: [{id, name, level, num|None, readings:[{name, value, dev, cls, short}]}] from parts_for()."""
+def machine3d(asset_type: str, parts: list[dict], *, height: int = 420, lang: str = "ru", hd: bool = False) -> None:
+    """parts: [{id, name, level, num|None, readings:[{name, value, dev, cls, short}]}] from parts_for().
+    hd=True selects the detailed procedural motor prototype (motor only; same part ids, readings and controls)."""
     K, fs = t(), 1.25 if big() else 1.0
     tb = [("zin", "zoom_in", "m3d.zoom_in", False), ("zout", "zoom_out", "m3d.zoom_out", False),
           ("reset", "restart_alt", "m3d.reset", False), ("expl", "zoom_out_map", "m3d.explode", True),
@@ -475,7 +508,8 @@ def machine3d(asset_type: str, parts: list[dict], *, height: int = 420, lang: st
                       f'{pressed if toggle else ""}><span aria-hidden="true">{ic}</span></button>'
                       for c, ic, k, toggle in tb)
     fb_rows = "".join(f'<li><b>{escape(p["name"])}</b>: '
-                      + (escape("; ".join(f'{r["name"]} {r["value"]}' + (f', {r["norm"]}' if r["norm"] else "") + f', {r["dev"]}' for r in p["readings"])) or escape(tr("m3d.no_read", lang)))
+                      + (escape("; ".join(f'{r["name"]} {r["value"]}' + (f', {r["norm"]}' if r["norm"] else "") + f', {r["dev"]}'
+                                         + (f', {r["freshness"]}' if r.get("freshness") else "") for r in p["readings"])) or escape(tr("m3d.no_read", lang)))
                       + "</li>" for p in parts if p["readings"])
     aria = tr("m3d.aria", lang, t=i18n.atype(asset_type, lang))
     body = (f"<div class='wrap'><div class='stage' style='--h:{int(height * fs)}px;height:var(--h)'>"
@@ -487,8 +521,10 @@ def machine3d(asset_type: str, parts: list[dict], *, height: int = 420, lang: st
             f"<div class='say' aria-live='polite'></div>"
             f"<div class='fb'>{escape(tr('m3d.fallback', lang))}<ul>{fb_rows}</ul>"
             f"<div>{escape(tr('m3d.concept', lang))}</div></div></div>")
-    labels = {"no_read": tr("m3d.no_read", lang), "concept": tr("m3d.concept", lang), "close": tr("m3d.close", lang)}
-    _island(body, MACHINE_JS, {"type": asset_type, "parts": parts, "t": labels}, machine_css(K, fs))
+    labels = {"no_read": tr("m3d.no_read", lang), "concept": tr("m3d.concept", lang), "close": tr("m3d.close", lang),
+              "region": tr("m3d.region", lang)}
+    _island(body, MACHINE_JS, {"type": asset_type, "parts": parts, "t": labels, "hd": bool(hd and asset_type == "motor")},
+            machine_css(K, fs))
 
 
 # Conceptual mapping signal -> model part (sensor mounting positions are NOT in the data).
@@ -519,7 +555,7 @@ def _num(x):
 def parts_for(asset_type: str, status: str, ev: list[dict], lang: str, readings: list[dict] | None = None) -> list[dict]:
     """Parts with the asset's REAL readings. Numbered hotspots follow the evidence order (strongest
     fault-linked deviation first); only the first takes the asset's level colour, the rest are neutral.
-    readings: optional records for all signals ({signal, unit, value, reference, change_pct}); default = ev."""
+    readings: optional records for all signals ({signal, unit, value, reference, change_pct, age_days}); default = ev."""
     mapping = SIGNAL_PART[asset_type]
     order, level = [], {}
     for e in ev:
@@ -540,6 +576,8 @@ def parts_for(asset_type: str, status: str, ev: list[dict], lang: str, readings:
         dev = f"{chg:+.0f}% {tr('to_norm', lang)}" if chg is not None else tr("as.norm_na", lang)
         norm = f"{tr('norm', lang)} {ref:.{dec}f}" if ref is not None else ""
         rows.setdefault(p, []).append({"name": i18n.signal(r["signal"], lang), "value": f"{v:.{dec}f} {u}", "norm": norm,
+                                       "age_days": _num(r.get("age_days")),
+                                       "freshness": i18n.reading_freshness(r.get("age_days"), lang),
                                        "dev": dev, "cls": "up" if chg is not None and abs(chg) >= 20 else "",
                                        "short": f"{chg:+.0f}%" if chg is not None else "", "_k": abs(chg or 0)})
     for p in rows:

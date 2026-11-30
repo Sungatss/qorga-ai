@@ -3,17 +3,18 @@
 Principles: paper surfaces, generous space, large light headlines with a grey continuation, cards for
 secondary content, the rounded "plinth" reserved for the 3D object. Colour is for risk and interaction only.
 Every risk state = colour + shape + text (+ number); low risk is neutral, never "safe".
-Light (measured): ink 17.5:1, ink2 6.4:1, ink3 4.7:1, accent 5.6:1 on white; status pair CVD ΔE 19.6;
+Light (measured): ink 17.5:1, ink2 6.4:1, ink3 5.25:1 on white (>=4.59 on soft surfaces), accent 5.6:1; status pair CVD ΔE 19.6;
 series #0086a3/#6a4ce2 pass the dataviz validator (CVD ΔE 13.5).
-Dark (measured on surface #141c25): ink 14.6:1, ink2 8.7:1, ink3 6.0:1, accent text 8.8:1, critical text 8.5:1,
-amber text 10.6:1, input border 4.0:1, white on primary #1a7f97 4.6:1; status pair CVD ΔE 12.3;
-series #2aa3bd/#9478f2 pass the dataviz validator (CVD ΔE 9.8).
+Deep black dark (measured on surface #111418; canvas #08090b is higher in every case): ink 17.7:1, ink2 8.4:1,
+ink3 6.1:1, accent text 10.1:1, critical text 8.4:1, amber text 11.4:1, input border 3.35:1, white on primary
+#15788c 5.1:1; status pair CVD ΔE 12.1 (normal 18.0); series #2bb0c8/#9b82f5 pass the dataviz validator
+(CVD ΔE 9.0, normal 18.1). Amber sits above the series lightness band: allowed for status (icon + label always).
 Large display mode scales the type, control and chart-label tokens (no CSS zoom)."""
 import streamlit as st
 
 _WHITE = {
     "canvas": "#ffffff", "surface": "#ffffff", "mist": "#f5f7f8", "sunken": "#eef1f3", "hairline": "#e4e7eb",
-    "border": "#d5dae0", "ink": "#121a24", "ink2": "#556070", "ink3": "#6b7585", "on_ink": "#ffffff",
+    "border": "#d5dae0", "ink": "#121a24", "ink2": "#556070", "ink3": "#626d7c", "on_ink": "#ffffff",
     "accent": "#00718c", "accent_text": "#00718c", "accent_soft": "#e6f3f6",
     "series1": "#0086a3", "series2": "#6a4ce2", "norm": "#8a94a6", "grid": "#eef1f3", "axis": "#c9cfd6",
     "critical": "#d92d20", "critical_text": "#b42318", "critical_soft": "#fdecea", "critical_glyph": "#ffffff",
@@ -27,20 +28,21 @@ _WHITE = {
     "mat": {"body": "#eef1f4", "metal": "#d9dee3", "dark": "#b9c1c9", "inner": "#c4ccd4", "base": "#d5dae0"},
     "shade": [0.78, 0.22], "contact": "rgba(18,26,36,.16)",
 }
-_DARK = {
-    "canvas": "#0d131a", "surface": "#141c25", "mist": "#1a2430", "sunken": "#222d3a", "hairline": "#283441",
-    "border": "#707c8b", "ink": "#e8edf2", "ink2": "#b0bac6", "ink3": "#8f9aa8", "on_ink": "#0d131a",
-    "accent": "#1a7f97", "accent_text": "#5cc8de", "accent_soft": "#123540",
-    "series1": "#2aa3bd", "series2": "#9478f2", "norm": "#7d8999", "grid": "#1f2935", "axis": "#3b4858",
-    "critical": "#f0584c", "critical_text": "#ff9b92", "critical_soft": "#2e1a1d", "critical_glyph": "#0d131a",
-    "serious": "#f2a20c", "serious_text": "#f7c35c", "serious_soft": "#2c2414", "serious_glyph": "#0d131a",
+_DARK = {  # deep black: three lightness steps (canvas < surface < mist) + hairlines carry the structure, no glow
+    "canvas": "#08090b", "surface": "#111418", "mist": "#171b20", "sunken": "#1d2228", "hairline": "#252b31",
+    "border": "#5f6a75", "ink": "#f8fafc", "ink2": "#a6b0ba", "ink3": "#8b95a0", "on_ink": "#08090b",
+    "accent": "#15788c", "accent_text": "#5fcfe2", "accent_soft": "#0d2a31",
+    "series1": "#2bb0c8", "series2": "#9b82f5", "norm": "#7c8792", "grid": "#1a1f25", "axis": "#343b43",
+    "critical": "#f2564b", "critical_text": "#ff8f86", "critical_soft": "#2a1214", "critical_glyph": "#08090b",
+    "serious": "#f2a20c", "serious_text": "#f7c35c", "serious_soft": "#29200f", "serious_glyph": "#08090b",
     "serious_edge": "#f2a20c",
-    "low": "#7d8999", "low_text": "#b0bac6", "low_soft": "#1a2430",
-    "seq": ["#1a2430", "#173a47", "#14505f", "#126575"],
-    "shadow": "none", "tip_shadow": "0 8px 28px rgba(0,0,0,.45)",
-    # graphite and brushed steel, lit from the same key light
-    "mat": {"body": "#4a5563", "metal": "#5d6876", "dark": "#38424e", "inner": "#6f7b89", "base": "#323c47"},
-    "shade": [0.62, 0.48], "contact": "rgba(0,0,0,.32)",
+    "low": "#7c8792", "low_text": "#a6b0ba", "low_soft": "#171b20",
+    "seq": ["#171b20", "#0f3038", "#0f4652", "#0e5d6c"],
+    # a 1px top highlight instead of a drop shadow (shadows disappear on black)
+    "shadow": "inset 0 1px 0 rgba(255,255,255,.035)", "tip_shadow": "0 10px 32px rgba(0,0,0,.6)",
+    # satin graphite and brushed steel, lighter than the plinth so silhouettes read on black
+    "mat": {"body": "#5b6674", "metal": "#717d8b", "dark": "#3d4550", "inner": "#8793a0", "base": "#2b323a"},
+    "shade": [0.64, 0.5], "contact": "rgba(0,0,0,.55)",
 }
 TOKENS = {"light": _WHITE, "dark": _DARK}
 
@@ -84,12 +86,12 @@ def inject_css() -> None:
     k, dark, large = t(), mode() == "dark", big()
     scale = ("--t-hero: clamp(2.75rem, 4.4vw, 4.4rem); --t-page: clamp(2.4rem, 3.6vw, 3.25rem); --t-section: 2.05rem;"
              "--t-metric: clamp(5.5rem, 9vw, 8.75rem); --t-body: 1.3rem; --t-small: 1.15rem; --t-meta: 1.02rem;"
-             "--t-fact: 1.4rem; --t-qid: 1.4rem; --t-qp: 2.4rem; --t-nav: 1.12rem; --t-btn: 1.18rem;"
+             "--t-fact: 1.4rem; --t-qid: 1.4rem; --t-qp: 2rem; --t-nav: 1.12rem; --t-btn: 1.18rem;"
              "--h-btn: 58px; --h-nav: 54px; --pad-card: 44px; --w-page: 1520px; --t-dev: 2rem; --t-stat: 3.3rem;"
              if large else
              "--t-hero: clamp(2.25rem, 3.5vw, 3.25rem); --t-page: clamp(2rem, 3vw, 2.5rem); --t-section: 1.625rem;"
-             "--t-metric: clamp(4.5rem, 7.4vw, 6.5rem); --t-body: 1.0625rem; --t-small: .9375rem; --t-meta: .8125rem;"
-             "--t-fact: 1.125rem; --t-qid: 1.15rem; --t-qp: 1.9rem; --t-nav: .95rem; --t-btn: 1rem;"
+             "--t-metric: clamp(4.5rem, 7.4vw, 6.5rem); --t-body: 1.0625rem; --t-small: .9375rem; --t-meta: .875rem;"
+             "--t-fact: 1.125rem; --t-qid: 1.15rem; --t-qp: 1.6rem; --t-nav: .95rem; --t-btn: 1rem;"
              "--h-btn: 48px; --h-nav: 44px; --pad-card: 32px; --w-page: 1280px; --t-dev: 1.65rem; --t-stat: 2.6rem;")
     mobile = ("--t-hero: 2.5rem; --t-page: 2.05rem; --t-section: 1.6rem; --t-metric: 4.75rem; --s-9: 64px; --pad-card: 24px;"
               "--t-body: 1.15rem; --t-small: 1.05rem;" if large else
@@ -106,6 +108,9 @@ def inject_css() -> None:
   {scale}
   --s-1:4px; --s-2:8px; --s-3:12px; --s-4:16px; --s-5:24px; --s-6:32px; --s-7:48px; --s-8:64px; --s-9:88px;
   --shadow-card: {k['shadow']};
+  /* selection: ink pill on white (approved), refined teal on deep black */
+  --q-sel-bg: {k['accent_soft'] if dark else k['ink']}; --q-sel-ink: {k['accent_text'] if dark else k['on_ink']};
+  --q-sel-edge: {k['accent'] if dark else k['ink']};
   color-scheme: {'dark' if dark else 'light'};
 }}
 html, body, [data-testid="stAppViewContainer"] {{ font-feature-settings:"ss01" 0; }}
@@ -120,17 +125,17 @@ h1, h2, h3, h4, h5 {{ font-weight: 500; letter-spacing: -0.015em; color: var(--q
 
 /* ---------- top bar ---------- */
 .q-brand {{ font-weight: 600; font-size: 1.25rem; letter-spacing: .14em; color: var(--q-ink); white-space:nowrap; }}
-[data-testid="stPageLink"] a {{ border-radius:999px; padding:.5rem .8rem; min-height:var(--h-nav); border:1px solid transparent; white-space:nowrap;
+[data-testid="stPageLink"] a {{ border-radius:999px; padding:.5rem .7rem; min-height:var(--h-nav); border:1px solid transparent; white-space:nowrap;
   transition-property:background-color, border-color; transition-duration:150ms; -webkit-tap-highlight-color:transparent; }}
 [data-testid="stPageLink"] a p, [data-testid="stPageLink"] a span {{ font-size:var(--t-nav) !important; font-weight:500; color:var(--q-ink2); }}
-[data-testid="stPageLink"] a[aria-current="page"] {{ background:var(--q-ink); }}
-[data-testid="stPageLink"] a[aria-current="page"] p, [data-testid="stPageLink"] a[aria-current="page"] span {{ color:var(--q-on-ink) !important; }}
+[data-testid="stPageLink"] a[aria-current="page"] {{ background:var(--q-sel-bg); border-color:var(--q-sel-edge); }}
+[data-testid="stPageLink"] a[aria-current="page"] p, [data-testid="stPageLink"] a[aria-current="page"] span {{ color:var(--q-sel-ink) !important; }}
 [data-testid="stPageLink"] a:focus-visible {{ outline:2px solid var(--q-accent-t); outline-offset:2px; }}
 @media (hover: hover) {{ [data-testid="stPageLink"] a:not([aria-current="page"]):hover {{ background: var(--q-mist); }} }}
-button[data-variant="segmented_control"] {{ min-height:calc(var(--h-nav) - 4px); padding:0 1rem !important; font-size:var(--t-nav) !important; }}
+button[data-variant="segmented_control"] {{ min-height:calc(var(--h-nav) - 4px); padding:0 .85rem !important; font-size:var(--t-nav) !important; }}
 button[data-variant="segmented_control"][aria-checked="true"], button[data-variant="pills"][aria-checked="true"],
 button[data-variant="pills"][aria-pressed="true"], button[data-variant="pills"][aria-selected="true"] {{
-  color:var(--q-on-ink) !important; border-color: var(--q-ink) !important; background: var(--q-ink) !important; }}
+  color:var(--q-sel-ink) !important; border-color: var(--q-sel-edge) !important; background: var(--q-sel-bg) !important; }}
 [data-testid="stDateInput"] input {{ min-height:calc(var(--h-nav) - 4px); }}
 /* visible keyboard focus on every control in the bar (Streamlit's own segmented buttons draw none) */
 button[data-variant="segmented_control"]:focus-visible, button[data-variant="pills"]:focus-visible {{
@@ -141,6 +146,25 @@ div:has(> [data-testid="stElementContainer"] [data-testid="stPageLink"]):focus-v
 .q-pref {{ display:inline-flex; align-items:center; gap:.45rem; min-height:calc(var(--h-nav) - 4px); padding:0 1rem; border-radius:999px;
   border:1px solid var(--q-border); color:var(--q-ink) !important; text-decoration:none !important; font-size:var(--t-nav); font-weight:500; white-space:nowrap;
   transition-property:background-color; transition-duration:150ms; -webkit-tap-highlight-color:transparent; }}
+/* bar layout: brand + navigation left, data controls pushed right (they wrap to the right of a second row when narrow) */
+.st-key-q_topbar > div:has(.st-key-q_ctl), .st-key-q_ctl {{ margin-left:auto; }}
+.st-key-q_more button {{ padding:0 .75rem !important; }}
+/* the two menus in the bar: "More" reads as a nav pill, "Display" as a preference pill */
+.st-key-q_more button {{ border-radius:999px !important; min-height:var(--h-nav); padding:0 .9rem !important; border:1px solid transparent !important;
+  color:var(--q-ink2) !important; background:transparent !important; }}
+.st-key-q_more button p, .st-key-q_more button span {{ font-size:var(--t-nav) !important; font-weight:500; color:inherit !important; }}
+.st-key-q_more button[data-testid="stBaseButton-primary"], .st-key-q_more button[kind="primary"] {{ background:var(--q-sel-bg) !important; color:var(--q-sel-ink) !important; border-color:var(--q-sel-edge) !important; }}
+@media (hover: hover) {{ .st-key-q_more button:not([kind="primary"]):hover {{ background:var(--q-mist) !important; }} }}
+.st-key-q_display button {{ border-radius:999px !important; min-height:calc(var(--h-nav) - 4px); border:1px solid var(--q-border) !important;
+  color:var(--q-ink) !important; background:var(--q-surface) !important; padding:0 1rem !important; }}
+.st-key-q_display button p {{ font-size:var(--t-nav) !important; font-weight:500; }}
+@media (hover: hover) {{ .st-key-q_display button:hover {{ background:var(--q-mist) !important; }} }}
+/* one solid focus ring everywhere (Streamlit's translucent glow is too faint on deep black) */
+.st-key-q_more button:focus-visible, .st-key-q_display button:focus-visible, [data-testid="stDateInput"] button:focus-visible,
+[data-testid="stSkipLink"]:focus-visible, a[href="#main"]:focus-visible {{ outline:2px solid var(--q-accent-t) !important; outline-offset:2px; box-shadow:none !important; }}
+[data-testid="stPopoverBody"] {{ padding:var(--s-4) !important; min-width:18rem; overscroll-behavior:contain; }}
+[data-testid="stPopoverBody"] [data-testid="stPageLink"] a {{ width:100%; justify-content:flex-start; }}
+.q-menu-desc {{ font-size:var(--t-meta); color:var(--q-ink3); margin:-.35rem 0 .45rem 2.75rem; line-height:1.4; }}
 .q-pref .ic {{ font-family:"Material Symbols Rounded"; font-size:20px; line-height:1; color:var(--q-ink2); }}
 .q-pref:focus-visible {{ outline:2px solid var(--q-accent-t); outline-offset:2px; }}
 @media (hover: hover) {{ .q-pref:hover {{ background:var(--q-mist); }} }}
@@ -183,6 +207,18 @@ div:has(> [data-testid="stElementContainer"] [data-testid="stPageLink"]):focus-v
 .q-section {{ font-size:var(--t-section); font-weight:500; letter-spacing:-0.02em; color:var(--q-ink); margin:0 0 var(--s-1); line-height:1.2; }}
 .q-section-sub {{ font-size:var(--t-small); color:var(--q-ink3); margin:0 0 var(--s-5); max-width:40rem; line-height:1.5; }}
 .q-gap {{ height:var(--s-9); }}
+/* prediction replay controls: the day slider takes the free width; on phones the row wraps */
+.st-key-tm_controls {{ margin-top:var(--s-4); }}
+.st-key-tm_controls > div:has([data-testid="stSlider"]) {{ flex:1 1 14rem !important; min-width:12rem; padding:0 var(--s-3); }}
+.q-subhead {{ font-size:var(--t-fact); font-weight:500; color:var(--q-ink); margin:0 0 var(--s-3); line-height:1.3; }}
+.q-subhead b {{ font-weight:600; }}
+.q-plateline {{ font-size:var(--t-small); color:var(--q-ink2); line-height:1.5; margin-top:var(--s-1); }}
+/* methodology: one readable column, headings + text, no cards */
+.q-doc {{ max-width:46rem; }}
+.q-doc-h {{ font-size:calc(var(--t-section) * .85); font-weight:500; letter-spacing:-0.02em; color:var(--q-ink); margin:var(--s-7) 0 var(--s-3); padding:0; line-height:1.25; }}
+.q-doc p, .q-doc li {{ font-size:var(--t-body); color:var(--q-ink2); line-height:1.6; margin:0 0 var(--s-3); }}
+.q-doc ul {{ margin:0 0 var(--s-3) 1.2rem; padding:0; }}
+.q-doc b {{ color:var(--q-ink); font-weight:600; }}
 
 /* ---------- primary metric ---------- */
 .q-metric {{ display:flex; align-items:flex-end; gap:var(--s-5); flex-wrap:wrap; margin-top:var(--s-6); }}
@@ -221,7 +257,7 @@ div:has(> [data-testid="stElementContainer"] [data-testid="stPageLink"]):focus-v
 .q-callout.check .ic {{ color:var(--q-accent-t); font-size:26px; }}
 
 /* ---------- inspection queue ---------- */
-.q-qrow {{ display:grid; grid-template-columns:2.2rem 1fr auto; gap:.2rem 1rem; padding:1.05rem .6rem; border-bottom:1px solid var(--q-hair);
+.q-qrow {{ display:grid; grid-template-columns:2.2rem 1fr auto; gap:.2rem 1rem; padding:.8rem .6rem; border-bottom:1px solid var(--q-hair);
   align-items:start; text-decoration:none !important; color:inherit; border-radius:12px; transition-property:background-color; transition-duration:150ms;
   -webkit-tap-highlight-color:transparent; }}
 .q-qrow:last-child {{ border-bottom:none; }}
@@ -306,7 +342,7 @@ a.q-qrow:focus-visible {{ outline:2px solid var(--q-accent-t); outline-offset:-2
 .q-cal .c {{ min-height:3.4rem; border-radius:10px; padding:6px 8px; display:flex; flex-direction:column; justify-content:space-between;
   font-variant-numeric:tabular-nums; color:var(--q-ink); font-size:var(--t-meta); text-decoration:none !important; border:1px solid transparent;
   transition-property:border-color; transition-duration:150ms; -webkit-tap-highlight-color:transparent; }}
-.q-cal .c .n {{ color:var(--q-ink2); }} .q-cal .c b {{ font-size:var(--t-small); font-weight:600; color:var(--q-ink); }}
+.q-cal .c .n {{ color:var(--q-ink); }} .q-cal .c b {{ font-size:var(--t-small); font-weight:600; color:var(--q-ink); }}
 .q-cal .c.off {{ background:transparent; color:var(--q-ink3); border:1px dashed var(--q-hair); }}
 .q-cal .c.pad {{ visibility:hidden; }}
 .q-cal .c.sel {{ border:2px solid var(--q-ink); }}
@@ -326,11 +362,12 @@ a.q-qrow:focus-visible {{ outline:2px solid var(--q-accent-t); outline-offset:-2
   .q-flow {{ grid-template-columns:1fr 1fr; }} .q-flow li + li {{ padding-left:0; }} .q-flow li + li::before {{ display:none; }}
   .q-flow li {{ padding:var(--s-4) var(--s-4) var(--s-4) 0; border-top:1px solid var(--q-hair); }}
   .q-cal .c {{ min-height:2.9rem; padding:4px 5px; }}
-  /* compact navigation: one horizontally scrollable row; the fading right edge shows that it scrolls */
-  div:has(> [data-testid="stElementContainer"] [data-testid="stPageLink"]) {{ flex-wrap:nowrap !important; overflow-x:auto;
-    scrollbar-width:none; -webkit-overflow-scrolling:touch; overscroll-behavior-x:contain;
-    -webkit-mask-image:linear-gradient(90deg,#000 84%,transparent); mask-image:linear-gradient(90deg,#000 84%,transparent); }}
-  div:has(> [data-testid="stElementContainer"] [data-testid="stPageLink"]) > * {{ flex:none !important; }}
+  /* three short labels + the menu: they wrap, so every item stays visible (no hidden scroll row) */
+  .st-key-q_nav {{ flex-wrap:wrap !important; row-gap:4px; }}
+  .st-key-q_nav > * {{ flex:none !important; }}
+  .st-key-q_nav [data-testid="stPageLink"] [data-testid="stIconMaterial"] {{ display:none; }}
+  .st-key-q_nav [data-testid="stPageLink"] a {{ padding:.5rem .7rem; }}
+  .st-key-q_nav {{ width:100% !important; }}
 }}
 @media (prefers-reduced-motion: reduce) {{ [data-testid^="stBaseButton-"]:not(:disabled):active {{ transform:none; }} }}
 @media (forced-colors: active) {{ .q-card, .q-plate, .q-callout {{ border:1px solid CanvasText !important; }} }}
