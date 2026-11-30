@@ -1,0 +1,27 @@
+{
+  "bands": {
+    "low": {
+      "n": 11697,
+      "observed_rate": 0.0021373001624348125
+    },
+    "medium": {
+      "n": 86,
+      "observed_rate": 0.5465116279069767
+    },
+    "high": {
+      "n": 217,
+      "observed_rate": 0.880184331797235
+    }
+  },
+  "share_of_failures_below_medium": 0.09505703422053231,
+  "cold14": {
+    "n": 672,
+    "n_pos": 16,
+    "mean_risk": 0.012964266505733714,
+    "pos_rate": 0.023809523809523808
+  },
+  "folds": [
+    "val150-200"
+  ],
+  "cv_experiment": "20261129-071759-ens_quad"
+}

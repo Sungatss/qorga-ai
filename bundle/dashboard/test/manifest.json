@@ -1,0 +1,7 @@
+{
+  "model": "20261129-073725-final-ens_quad",
+  "built_at": "2026-11-29T07:44:40+00:00",
+  "source": "test.csv",
+  "history_start": {},
+  "cv_experiment": "20261129-071759-ens_quad"
+}

@@ -1,0 +1,62 @@
+# QORGA AI — Premium White + dark theme (branch ui/white-prototype).
+# Tokens mirror app/qorga/theme.py; all ratios measured (docs/FRONTEND.md).
+
+[client]
+toolbarMode = "minimal"            # no "Deploy" button
+showSidebarNavigation = false
+
+[browser]
+gatherUsageStats = false           # offline demo: no telemetry
+
+[server]
+runOnSave = false
+enableStaticServing = true      # serves app/static (bundled Onest font, SIL OFL 1.1)
+
+[theme]
+font = "Onest, sans-serif"         # Onest (SIL OFL 1.1, bundled; Kazakh glyphs verified)
+headingFont = "Onest, sans-serif"
+codeFont = "monospace"
+baseRadius = "12px"
+buttonRadius = "999px"             # pill controls
+showWidgetBorder = true
+showSidebarBorder = false
+linkUnderline = false
+
+# Premium White (default). Selected with ?embed_options=light_theme by the app (app/app.py, qorga.ui.href).
+[theme.light]
+primaryColor = "#00718c"           # white text 5.61:1
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f5f7f8"
+textColor = "#121a24"              # 17.5:1
+borderColor = "#8a94a6"            # input boundary 3.06:1 on white
+linkColor = "#00718c"
+codeBackgroundColor = "#f5f7f8"
+dataframeHeaderBackgroundColor = "#f5f7f8"
+dataframeBorderColor = "#e4e7eb"
+redColor = "#d92d20"
+orangeColor = "#f2a20c"
+blueColor = "#00718c"
+grayColor = "#6b7585"
+chartCategoricalColors = ["#0086a3", "#6a4ce2"]
+
+# Designed dark theme (not an inversion): graphite surfaces, same risk semantics, re-measured contrasts.
+[theme.dark]
+primaryColor = "#1a7f97"           # white text 4.64:1, 4.0:1 against the canvas
+backgroundColor = "#0d131a"
+secondaryBackgroundColor = "#1a2430"
+textColor = "#e8edf2"              # 15.8:1
+borderColor = "#707c8b"            # input boundary 4.0:1 on #141c25
+linkColor = "#5cc8de"              # 9.6:1
+codeBackgroundColor = "#1a2430"
+dataframeHeaderBackgroundColor = "#1a2430"
+dataframeBorderColor = "#283441"
+redColor = "#f0584c"
+orangeColor = "#f2a20c"
+blueColor = "#5cc8de"
+grayColor = "#8f9aa8"
+chartCategoricalColors = ["#2aa3bd", "#9478f2"]
+
+[[theme.fontFaces]]
+family = "Onest"
+url = "app/static/fonts/Onest-Variable.ttf"
+weight = "100 900"

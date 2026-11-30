@@ -1,0 +1,168 @@
+{
+  "schema_version": "1.0",
+  "sources": {
+    "test": {
+      "model_dir": "20261129-073725-final-ens_quad",
+      "model_sha256": "dd15b28448ce92bf2556c9ddd17d1fd7d45e46c88474425e3109c83f875992dd",
+      "scored_rows": 12000,
+      "assets": 240,
+      "dates": [
+        "2026-09-08",
+        "2026-10-27"
+      ],
+      "live_evidence_rows": 27549,
+      "live_driver_rows": 31514,
+      "source_sha256": {
+        "scored.parquet": "49ad8711a2a44ffea9f4522ae2ef4641fc201c226b4deacba18a1eca89835e8c",
+        "evidence.parquet": "ed5cfe953ab56015aa9855b7bc72e30633eb004d6b5456b6cf6261df2ac9a6dd",
+        "drivers.parquet": "ea303d190f7b87d01f62c97ad0e29c425e4c13b0ae179fdd15ada71bec9cf390",
+        "manifest.json": "026a8ff441b19ff000155718ff425dee48d168716cc0ac152181ecbbe2d1fe2c",
+        "references.json": "02c8674011405c4de59f224b8b43adc6e0111e8d0e90a30952480027ea4998ca",
+        "reliability.json": "c2c83553a55627b9b559eb11360aad17cb368f39cc2dd666c548779e45c373a4"
+      },
+      "stored_rows_checked": 1000,
+      "evidence_max_abs_diff": 0.0
+    },
+    "backtest": {
+      "model_dir": "backtest_val200-250_ens_quad",
+      "model_sha256": "9182bbcb484fa7a6673574eb24cb59596eecb685d7fad16b2191fac456039767",
+      "scored_rows": 12000,
+      "assets": 240,
+      "dates": [
+        "2026-07-20",
+        "2026-09-07"
+      ],
+      "live_evidence_rows": 29375,
+      "live_driver_rows": 31314,
+      "source_sha256": {
+        "scored.parquet": "f7b811a4f2174791c4b4a900796a602aaefaf1f70fee910f1ca97e592190c939",
+        "evidence.parquet": "479daf394ebc94473da6ada6c07434318a60a1f02ff243b2b40b90bbb78a8c38",
+        "drivers.parquet": "5ba1a387391a1306539aa77b06b88073058175c9c37cc1e3062e5617960ad07b",
+        "manifest.json": "11b37c35d9b3842923788a11b0b2fb201102f34424664d4135d1e6f51ffe254a",
+        "references.json": "d34b2df012882574f885d9e9bd56d4a79555fad9a8255cd28ed40ef2ccbb6a64",
+        "reliability.json": "3e32814433b40c17786daa377de3431f5b69d137e3c06e43c00bc506c59335ab"
+      },
+      "stored_rows_checked": 1000,
+      "evidence_max_abs_diff": 0.0
+    }
+  },
+  "files": {
+    "assets.parquet": {
+      "sha256": "fbd033390bc5dd7a9871cf2647bc5059aa41b6c6854db97893801e23e3a4ff89",
+      "bytes": 8558
+    },
+    "dashboard/backtest/drivers.parquet": {
+      "sha256": "5ba1a387391a1306539aa77b06b88073058175c9c37cc1e3062e5617960ad07b",
+      "bytes": 41759
+    },
+    "dashboard/backtest/evidence.parquet": {
+      "sha256": "479daf394ebc94473da6ada6c07434318a60a1f02ff243b2b40b90bbb78a8c38",
+      "bytes": 113029
+    },
+    "dashboard/backtest/live_drivers.parquet": {
+      "sha256": "33add1d04d873ff0b6d0fe59999de4c9c6579a581600430d813e4b2a0b3f20d7",
+      "bytes": 432399
+    },
+    "dashboard/backtest/live_evidence.parquet": {
+      "sha256": "64fc31ac231a4a7be889a65db01058d521d17b80898c0413dd810b425fd01eed",
+      "bytes": 1162738
+    },
+    "dashboard/backtest/manifest.json": {
+      "sha256": "11b37c35d9b3842923788a11b0b2fb201102f34424664d4135d1e6f51ffe254a",
+      "bytes": 1249
+    },
+    "dashboard/backtest/references.json": {
+      "sha256": "d34b2df012882574f885d9e9bd56d4a79555fad9a8255cd28ed40ef2ccbb6a64",
+      "bytes": 982
+    },
+    "dashboard/backtest/reliability.json": {
+      "sha256": "3e32814433b40c17786daa377de3431f5b69d137e3c06e43c00bc506c59335ab",
+      "bytes": 525
+    },
+    "dashboard/backtest/scored.parquet": {
+      "sha256": "f7b811a4f2174791c4b4a900796a602aaefaf1f70fee910f1ca97e592190c939",
+      "bytes": 1043069
+    },
+    "dashboard/test/drivers.parquet": {
+      "sha256": "ea303d190f7b87d01f62c97ad0e29c425e4c13b0ae179fdd15ada71bec9cf390",
+      "bytes": 41695
+    },
+    "dashboard/test/evidence.parquet": {
+      "sha256": "ed5cfe953ab56015aa9855b7bc72e30633eb004d6b5456b6cf6261df2ac9a6dd",
+      "bytes": 108302
+    },
+    "dashboard/test/live_drivers.parquet": {
+      "sha256": "3257da59f56775134175db91d7c0b22aeea123edaeb3647249b124d6810c034b",
+      "bytes": 434767
+    },
+    "dashboard/test/live_evidence.parquet": {
+      "sha256": "9e73a73d6a3201ceb1683a68adea8ad40b5800e92698d3bdd59f096f1cc4a2d5",
+      "bytes": 1072770
+    },
+    "dashboard/test/manifest.json": {
+      "sha256": "026a8ff441b19ff000155718ff425dee48d168716cc0ac152181ecbbe2d1fe2c",
+      "bytes": 184
+    },
+    "dashboard/test/references.json": {
+      "sha256": "02c8674011405c4de59f224b8b43adc6e0111e8d0e90a30952480027ea4998ca",
+      "bytes": 973
+    },
+    "dashboard/test/reliability.json": {
+      "sha256": "c2c83553a55627b9b559eb11360aad17cb368f39cc2dd666c548779e45c373a4",
+      "bytes": 530
+    },
+    "dashboard/test/scored.parquet": {
+      "sha256": "49ad8711a2a44ffea9f4522ae2ef4641fc201c226b4deacba18a1eca89835e8c",
+      "bytes": 1042033
+    },
+    "history.parquet": {
+      "sha256": "f22ebdaa87f331161d6928e37123d67c6f6c9ef02d99ef386202d6380f8a230c",
+      "bytes": 3683922
+    },
+    "models/20261129-073725-final-ens_quad/norm.pkl": {
+      "sha256": "5f0d4f7321d3f007515e6fb187d0be67d7497938157be8f5a70c85944599e959",
+      "bytes": 1952
+    },
+    "models/backtest_val200-250_ens_quad/norm.pkl": {
+      "sha256": "fc7989df4b5b1ab4f8910f0268bc5c99307356cda32b4cf09a535d2fcf570c53",
+      "bytes": 1952
+    }
+  },
+  "history": {
+    "rows": 72000,
+    "columns": [
+      "ambient_temp_c",
+      "asset_id",
+      "asset_type",
+      "bearing_temp_max_c",
+      "bearing_temp_mean_c",
+      "commissioning_date",
+      "coupling_temp_c",
+      "current_a",
+      "date",
+      "day",
+      "days_since_repair",
+      "flow_m3_h",
+      "load_pct",
+      "nominal_current_a",
+      "nominal_power_kw",
+      "nominal_rpm",
+      "operating_hours",
+      "pressure_bar",
+      "row_id",
+      "rpm",
+      "starts",
+      "vibration_1x_mm_s",
+      "vibration_2x_mm_s",
+      "vibration_high_mm_s",
+      "vibration_max_mm_s",
+      "vibration_mean_mm_s",
+      "winding_temp_max_c",
+      "winding_temp_mean_c",
+      "workshop"
+    ],
+    "label_column_present": false
+  },
+  "submission_sha256": "08ea0a9c55bec9b65ef90aa6574ada998d5270b90f867a18e24e3c60adaff0d9",
+  "git_commit": "551ada6736d9080f427d4fad7601b7c75d317c49"
+}

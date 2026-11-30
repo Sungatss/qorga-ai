@@ -1,0 +1,5 @@
+# Runtime of the public Space: the app reads the precomputed bundle; no ML library is needed or imported.
+numpy==2.5.5
+pandas==3.1.1
+pyarrow==26.0.1
+streamlit==1.67.0
