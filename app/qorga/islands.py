@@ -90,6 +90,7 @@ let shown=(D.upto!==null && D.from!==null && !REDUCED) ? Math.min(D.from,last) :
 function dd(d){ return d.slice(8,10)+'.'+d.slice(5,7); }
 function draw(){
   const W=root.clientWidth, H=D.height, m={l:f(44),r:D.rpad*FS,t:f(14)+(D.readout?f(22):0),b:f(26)}, w=W-m.l-m.r, h=H-m.t-m.b;
+  if(w<40) return;  // not laid out yet (hidden column / tab): the ResizeObserver draws once it has a width
   const xs=i=>m.l+(n<2?w/2:i*w/(n-1));
   let lo=D.ymin, hi=D.ymax;
   if(lo===null||hi===null){ const all=[]; D.series.forEach(s=>s.values.forEach(v=>v!==null&&all.push(v)));
@@ -157,6 +158,7 @@ const root=$('.c'), tip=$('.tip'), f=n=>Math.round(n*FS);
 const LO=Math.log10(0.0002), SPLIT=0.2, F=0.58; // log scale up to 20% on 58% of width, linear above
 function draw(){
   const W=root.clientWidth, H=D.height, m={l:12,r:12,t:10,b:f(30)}, w=W-m.l-m.r;
+  if(w<40) return;  // not laid out yet: the ResizeObserver draws once it has a width
   const xs=v=>{ v=Math.max(v,0.0002); return v<SPLIT ? m.l+(Math.log10(v)-LO)/(Math.log10(SPLIT)-LO)*w*F : m.l+w*F+(v-SPLIT)/(1-SPLIT)*w*(1-F); };
   let s=`<svg width="${W}" height="${H}" role="img" aria-label="${D.aria}">`;
   const z20=xs(0.2), z50=xs(0.5);
@@ -371,10 +373,27 @@ function render(){
 let moving=false, still=0; function moved(){ if(!LITE) return; moving=true; clearTimeout(still); still=setTimeout(()=>{ moving=false; ask(); },160); }
 let req=0; function ask(){ if(R.isConnected===false) return; if(!req) req=requestAnimationFrame(()=>{ req=0; if(R.isConnected===false) return; render(); }); }
 // ------------------------------------------------------------ hotspots (focusable), parts list, info panel
+// part tooltip: name, what it is, linked evidence (hover / keyboard focus)
+const tip3=$('.tip3'); tip3.id='q3t'+Math.random().toString(36).slice(2,9);
+function tipHtml(p){ const r=p.readings[0];
+  return `<b>${p.name}</b><span>${p.desc||''}</span>`+(r?`<em>${r.name}: ${r.value}${r.short?', '+r.dev:''}</em>`:`<em class="n">${D.t.tip_none}</em>`)+(p.num?`<small>${D.t.region}</small>`:''); }
+function showTip(id,x,y){ const p=byId[id]; if(!p){ hideTip(); return; } tip3.innerHTML=tipHtml(p); tip3.hidden=false;
+  const sw=stage.clientWidth, sh=stage.clientHeight, tw=tip3.offsetWidth, th=tip3.offsetHeight; let L=x+14, T=y+14;
+  if(L+tw>sw-8) L=x-tw-14; if(T+th>sh-8) T=y-th-14; tip3.style.left=Math.max(8,Math.min(L,sw-tw-8))+'px'; tip3.style.top=Math.max(8,T)+'px'; }
+function hideTip(){ tip3.hidden=true; }
+function tipAt(el,id){ const a=el.getBoundingClientRect(), s=stage.getBoundingClientRect(); showTip(id, a.left+a.width/2-s.left, Math.min(a.top+a.height/2-s.top, s.height-8)); }
+function tipOn(el,id){ el.setAttribute('aria-describedby',tip3.id);
+  el.addEventListener('mouseenter',()=>tipAt(el,id)); el.addEventListener('mouseleave',hideTip);
+  el.addEventListener('focus',()=>tipAt(el,id)); el.addEventListener('blur',hideTip); }
+cv.addEventListener('pointermove',e=>{ if(drag||e.pointerType!=='mouse') return; const r=cv.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top;
+  let id=null; for(let i=drawn.length-1;i>=0;i--){ if(inPoly(x,y,drawn[i].pts)){ id=drawn[i].part; break; } }
+  if(id&&byId[id]){ showTip(id,x,y); cv.style.cursor='pointer'; } else { hideTip(); cv.style.cursor=''; } });
+cv.addEventListener('pointerleave',hideTip); cv.addEventListener('pointerdown',hideTip);
+wrap.addEventListener('keydown',e=>{ if(e.key==='Escape') hideTip(); });
 const markEls={};
 PARTS.filter(p=>p.num).forEach(p=>{ const b=document.createElement('button'); b.type='button'; b.className='hs '+p.level; b.textContent=p.num;
-  b.setAttribute('aria-label',p.num+': '+p.name+(p.readings.length?', '+p.readings[0].short:'')); b.title=p.name;
-  b.addEventListener('click',e=>{ e.stopPropagation(); select(sel===p.id?null:p.id); }); marks.appendChild(b); markEls[p.id]=b; });
+  b.setAttribute('aria-label',p.num+': '+p.name+(p.readings.length?', '+p.readings[0].short:''));
+  b.addEventListener('click',e=>{ e.stopPropagation(); select(sel===p.id?null:p.id); }); marks.appendChild(b); markEls[p.id]=b; tipOn(b,p.id); });
 function placeMarks(vis,proj){ for(const id in markEls){ const own=vis.filter(v=>v.fc.part===id); const el=markEls[id];
     if(!own.length){ el.style.display='none'; continue; } el.style.display='';
     const front=own.slice(Math.floor(own.length*0.7)); const pts=front.flatMap(v=>v.r); const c=[0,1,2].map(i=>pts.reduce((a,p)=>a+p[i],0)/pts.length);
@@ -383,7 +402,7 @@ function placeMarks(vis,proj){ for(const id in markEls){ const own=vis.filter(v=
 const partBtns={};
 PARTS.forEach(p=>{ const b=document.createElement('button'); b.type='button'; b.className='pt '+(p.num?p.level:'none')+(p.readings.length?'':' empty'); b.setAttribute('aria-pressed','false');
   b.innerHTML=(p.num?`<i aria-hidden="true">${p.num}</i>`:'<i class="d" aria-hidden="true"></i>')+`<span>${p.name}</span>`+(p.readings.length?`<small>${p.readings[0].short}</small>`:'');
-  b.addEventListener('click',()=>select(sel===p.id?null:p.id)); list.appendChild(b); partBtns[p.id]=b; });
+  b.addEventListener('click',()=>select(sel===p.id?null:p.id)); list.appendChild(b); partBtns[p.id]=b; tipOn(b,p.id); });
 function select(id){ sel=id; Object.entries(partBtns).forEach(([k,b])=>b.setAttribute('aria-pressed',String(k===id)));
   if(!id){ info.hidden=true; say.textContent=''; ask(); return; }
   const p=byId[id]; const rows=p.readings.length? p.readings.map(r=>`<li><span>${r.name}</span><em class="${r.cls}">${r.short||'—'}</em><small>${r.value}${r.norm?', '+r.norm:''}${r.freshness?'<br>'+r.freshness:''}</small></li>`).join('') : `<li class="none">${D.t.no_read}</li>`;
@@ -445,7 +464,7 @@ R .cv.grab {{ cursor:grabbing; }}
 R .cv:focus-visible {{ outline:2px solid {K['accent_text']}; outline-offset:-3px; border-radius:26px; }}
 R .marks {{ position:absolute; inset:0; pointer-events:none; }}
 R .hs {{ position:absolute; left:0; top:0; pointer-events:auto; width:{m:.0f}px; height:{m:.0f}px; border-radius:50%; padding:0; cursor:pointer;
-  background:{K['surface']}; border:2px solid {K['ink3']}; font:700 {12 * fs:.0f}px/1 inherit; color:{K['ink']};
+  background:{K['surface']}; border:2px solid {K['ink3']}; font-weight:700; font-size:{12 * fs:.0f}px; line-height:1; font-family:inherit; color:{K['ink']};
   display:inline-flex; align-items:center; justify-content:center; -webkit-tap-highlight-color:transparent; transition-property:box-shadow; transition-duration:150ms; }}
 R .hs::after {{ content:""; position:absolute; inset:-9px; border-radius:50%; }}  /* 44 px hit area */
 R .hs.high {{ border-color:{K['critical']}; box-shadow:0 0 0 4px {K['critical_soft']}; }}
@@ -468,10 +487,10 @@ R .dock:has(.info:not([hidden])) {{ grid-template-columns:minmax(0,1.1fr) minmax
 R .parts {{ display:flex; flex-wrap:wrap; gap:6px; align-content:flex-start; }}
 R .parts .ttl {{ width:100%; font-size:{13 * fs:.0f}px; color:{K['ink3']}; margin:2px 2px 0; }}
 R .pt {{ display:inline-flex; align-items:center; gap:7px; min-height:{40 * fs:.0f}px; padding:4px 12px 4px 6px; border-radius:999px;
-  border:1px solid {K['hairline']}; background:{K['surface']}; color:{K['ink']}; font:500 {14 * fs:.0f}px/1.2 inherit; cursor:pointer;
+  border:1px solid {K['hairline']}; background:{K['surface']}; color:{K['ink']}; font-weight:500; font-size:{15 * fs:.0f}px; line-height:1.2; font-family:inherit; cursor:pointer;
   -webkit-tap-highlight-color:transparent; transition-property:background-color; transition-duration:150ms; }}
 R .pt small {{ color:{K['ink3']}; font-weight:400; font-size:{13 * fs:.0f}px; }}
-R .pt i {{ width:{22 * fs:.0f}px; height:{22 * fs:.0f}px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font:700 {11 * fs:.0f}px/1 inherit;
+R .pt i {{ width:{22 * fs:.0f}px; height:{22 * fs:.0f}px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-weight:700; font-size:{11 * fs:.0f}px; line-height:1; font-family:inherit;
   border:2px solid {K['ink3']}; background:{K['surface']}; font-style:normal; flex:none; }}
 R .pt i.d {{ width:{10 * fs:.0f}px; height:{10 * fs:.0f}px; border-width:1.5px; margin:0 6px; }}
 R .pt.high i {{ border-color:{K['critical']}; }} R .pt.medium i {{ border-color:{K['serious_edge']}; }}
@@ -488,6 +507,13 @@ R .info li em.up {{ color:{K['critical_text']}; }} R .info li.none {{ display:bl
 R .info p.rg {{ margin:2px 0 6px; color:{K['ink2']}; font-size:{13 * fs:.0f}px; }}
 R .info p {{ margin:4px 0 0; font-size:{13 * fs:.0f}px; color:{K['ink3']}; }}
 R .x {{ width:36px; height:36px; border-radius:50%; border:1px solid {K['hairline']}; background:transparent; color:{K['ink']}; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; }}
+R .tip3 {{ position:absolute; z-index:4; max-width:min(300px, 80%); pointer-events:none; background:{K['surface']}; color:{K['ink2']};
+  border:1px solid {K['hairline']}; border-radius:14px; padding:10px 12px; font-size:{14 * fs:.0f}px; line-height:1.4;
+  box-shadow:0 1px 2px rgba(0,0,0,.06), 0 8px 24px rgba(0,0,0,.12); display:grid; gap:3px; }}
+R .tip3[hidden] {{ display:none; }}
+R .tip3 b {{ color:{K['ink']}; font-weight:600; font-size:{15 * fs:.0f}px; }}
+R .tip3 em {{ font-style:normal; color:{K['ink']}; font-variant-numeric:tabular-nums; }} R .tip3 em.n {{ color:{K['ink3']}; }}
+R .tip3 small {{ color:{K['ink3']}; font-size:{13 * fs:.0f}px; }}
 R .say {{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }}
 R .fb {{ padding:18px; font-size:{14 * fs:.0f}px; color:{K['ink2']}; }}
 R .fb ul {{ margin:.4rem 0 0 1rem; padding:0; }}
@@ -506,13 +532,14 @@ def machine3d(asset_type: str, parts: list[dict], *, height: int = 420, lang: st
     """parts: [{id, name, level, num|None, readings:[{name, value, dev, cls, short}]}] from parts_for().
     hd=True selects the detailed procedural motor prototype (motor only; same part ids, readings and controls)."""
     K, fs = t(), 1.25 if big() else 1.0
-    tb = [("zin", "zoom_in", "m3d.zoom_in", False), ("zout", "zoom_out", "m3d.zoom_out", False),
-          ("reset", "restart_alt", "m3d.reset", False), ("expl", "zoom_out_map", "m3d.explode", True),
-          ("cut", "content_cut", "m3d.cut", True), ("full", "fullscreen", "m3d.full", True)]
+    tb = [("zin", "zoom_in", "m3d.zoom_in", False, "+"), ("zout", "zoom_out", "m3d.zoom_out", False, "-"),
+          ("reset", "restart_alt", "m3d.reset", False, "0"), ("expl", "zoom_out_map", "m3d.explode", True, "E"),
+          ("cut", "content_cut", "m3d.cut", True, "C"), ("full", "fullscreen", "m3d.full", True, "")]
     pressed = ' aria-pressed="false"'
-    buttons = "".join(f'<button type="button" class="{c}" aria-label="{escape(tr(k, lang))}" title="{escape(tr(k, lang))}"'
+    buttons = "".join(f'<button type="button" class="{c}" aria-label="{escape(tr(k, lang))}"'
+                      f' title="{escape(tr(k, lang))}{f" ({kb})" if kb else ""}"{f" aria-keyshortcuts=\"{kb}\"" if kb else ""}'
                       f'{pressed if toggle else ""}><span aria-hidden="true">{ic}</span></button>'
-                      for c, ic, k, toggle in tb)
+                      for c, ic, k, toggle, kb in tb)
     fb_rows = "".join(f'<li><b>{escape(p["name"])}</b>: '
                       + (escape("; ".join(f'{r["name"]} {r["value"]}' + (f', {r["norm"]}' if r["norm"] else "") + f', {r["dev"]}'
                                          + (f', {r["freshness"]}' if r.get("freshness") else "") for r in p["readings"])) or escape(tr("m3d.no_read", lang)))
@@ -520,7 +547,7 @@ def machine3d(asset_type: str, parts: list[dict], *, height: int = 420, lang: st
     aria = tr("m3d.aria", lang, t=i18n.atype(asset_type, lang))
     body = (f"<div class='wrap'><div class='stage' style='--h:{int(height * fs)}px;height:var(--h)'>"
             f"<canvas class='cv' tabindex='0' role='img' aria-label='{escape(aria)}'></canvas>"
-            f"<div class='marks'></div><div class='tb' role='toolbar' aria-label='{escape(tr('m3d.parts', lang))}'>{buttons}</div>"
+            f"<div class='marks'></div><div class='tip3' role='tooltip' hidden></div><div class='tb' role='toolbar' aria-label='{escape(tr('m3d.parts', lang))}'>{buttons}</div>"
             f"<div class='hint'>{escape(tr('m3d.hint', lang))} {escape(tr('hint3d', lang))}</div></div>"
             f"<div class='dock'><div class='parts' role='group' aria-label='{escape(tr('m3d.parts', lang))}'>"
             f"<div class='ttl'>{escape(tr('m3d.parts', lang))}</div></div><div class='info' hidden></div></div>"
@@ -528,7 +555,7 @@ def machine3d(asset_type: str, parts: list[dict], *, height: int = 420, lang: st
             f"<div class='fb'>{escape(tr('m3d.fallback', lang))}<ul>{fb_rows}</ul>"
             f"<div>{escape(tr('m3d.concept', lang))}</div></div></div>")
     labels = {"no_read": tr("m3d.no_read", lang), "concept": tr("m3d.concept", lang), "close": tr("m3d.close", lang),
-              "region": tr("m3d.region", lang)}
+              "region": tr("m3d.region", lang), "tip_none": tr("m3d.tip_none", lang)}
     _island(body, MACHINE_JS, {"type": asset_type, "parts": parts, "t": labels, "hd": bool(hd and asset_type == "motor")},
             machine_css(K, fs))
 
@@ -589,5 +616,5 @@ def parts_for(asset_type: str, status: str, ev: list[dict], lang: str, readings:
     for p in rows:
         rows[p].sort(key=lambda r: -r.pop("_k"))
     ids = order + [p for p in TYPE_PARTS[asset_type] if p not in order]
-    return [{"id": p, "name": i18n.part(p, lang), "level": level.get(p, "low"),
+    return [{"id": p, "name": i18n.part(p, lang), "desc": tr(f"pdesc.{p}", lang), "level": level.get(p, "low"),
              "num": order.index(p) + 1 if p in order else None, "readings": rows.get(p, [])} for p in ids]

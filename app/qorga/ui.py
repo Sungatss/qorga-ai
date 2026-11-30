@@ -93,7 +93,7 @@ def queue_row(rank: int, row, ev: list[dict], lang: str, selected: bool = False,
         cond = cond[0].upper() + cond[1:]
     head = (f'<span class="mark" aria-hidden="true"></span><span class="id">{escape(row.asset_id)}</span>'
             f'<span class="where">{escape(i18n.atype(row.asset_type, lang))}, {escape(shop(row.workshop, lang))}{hist}</span>')
-    why = f'<div class="why">{escape(level)}{escape(cond)}: {escape(i18n.fault(row.fault_type, lang))}; {short_why(ev, lang)}</div>'
+    why = f'<div class="why">{escape(level)}{escape(cond)}: {escape(i18n.fault_for(row.fault_type, row.asset_type, lang))}; {short_why(ev, lang)}</div>'
     tagname = f'a href="{escape(href)}" target="_self"' if href else "div"
     close = "a" if href else "div"
     cur = ' aria-current="true"' if selected else ""
@@ -135,12 +135,15 @@ def deviation_rows(ev: list[dict], lang: str = "ru") -> str:
     return "".join(rows)
 
 
-def fault_list(ranking: list[tuple[str, float]], fmt, n: int = 4, lang: str = "ru") -> str:
+def fault_list(ranking: list[tuple[str, float]], fmt, n: int = 4, lang: str = "ru", asset_type: str | None = None) -> str:
+    """Model ranking as stored; a type that cannot occur on this equipment type is marked, not removed."""
     k = t()
     rows = []
     for i, (code, s) in enumerate(ranking[:n]):
         w = max(2.0, s * 100)
-        rows.append(f'<div class="q-fault {"top" if i == 0 else ""}"><span>{escape(i18n.fault(code, lang))}</span>'
+        na = asset_type is not None and not i18n.applicable(code, asset_type)
+        name = escape(i18n.fault(code, lang)) + (f'<small class="q-na">{escape(tr("fault.na_tag", lang))}</small>' if na else "")
+        rows.append(f'<div class="q-fault {"top" if i == 0 else ""}{" na" if na else ""}"><span>{name}</span>'
                     f'<div class="q-bar" aria-hidden="true"><i style="width:{w:.0f}%;background:{k["series1"] if i == 0 else k["norm"]}"></i></div>'
                     f'<span class="s">{fmt(s)}</span></div>')
     return "".join(rows)

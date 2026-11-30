@@ -3,10 +3,11 @@ on that day), then the workload calendar up to the selected date (inspection_cal
 dates). Days after the selected date are empty: the future is never shown."""
 from datetime import date
 
+import pandas as pd
 import streamlit as st
 
 from pm.texts import fmt_risk
-from qorga import i18n, ui
+from qorga import i18n, state, ui
 from qorga.data import Ctx, load_source
 from qorga.i18n import tr
 from qorga.intelligence import inspection_calendar, inspection_queue
@@ -22,6 +23,9 @@ ctx = st.session_state.ctx
 lang = ctx.lang
 ui.source_banner(ctx)
 man = ctx.data["manifest"]
+state.restore("cal_cap")
+if not state.has("cal_cap"):
+    state.keep("cal_cap", 5)
 cap = st.session_state.get("cal_cap") or 5
 cal = _calendar(ctx.src, ctx.day, cap, man["model"], man["built_at"])
 counts = {date.fromisoformat(d["date"]): (d["high_count"], d["medium_count"]) for d in cal["days"]}
@@ -38,7 +42,7 @@ if sel not in counts:
 head = st.columns([3, 1], vertical_alignment="bottom")
 head[0].html(f'<div class="q-title">{tr("ins.title", lang, d=f"{sel:%d.%m.%Y}")}</div>'
              f'<div class="q-lead">{tr("ins.lead", lang)}</div>')
-head[1].segmented_control(tr("cal.capacity", lang), [5, 10], key="cal_cap", default=5)
+head[1].segmented_control(tr("cal.capacity", lang), [5, 10], **state.track("cal_cap"))
 
 q = inspection_queue(ctx, capacity=cap, as_of=sel)
 h, m = counts[sel]
@@ -46,7 +50,7 @@ rows = []
 for it in q["items"]:
     cond = tr("if_failure_lc", lang)
     level = f'{i18n.band_label(it["status"], lang)}. ' if it["status"] != "low" else ""
-    why = f'{level}{cond[0].upper() + cond[1:] if level else cond}: {i18n.fault(it["fault_type_if_failure"], lang)}'
+    why = f'{level}{cond[0].upper() + cond[1:] if level else cond}: {i18n.fault_for(it["fault_type_if_failure"], it["asset_type"], lang)}'
     rows.append(f'<a class="q-qrow {it["status"]}" target="_self" href="{ui.href(ctx, "asset", asset=it["asset_id"], day=sel.isoformat())}">'
                 f'<div class="n">{it["rank"]}</div><div><span class="mark" aria-hidden="true"></span>'
                 f'<span class="id">{it["asset_id"]}</span><span class="where">{i18n.atype(it["asset_type"], lang)}, '
@@ -57,6 +61,15 @@ with st.container(border=True):
             f'<div class="q-section-sub">{tr("cal.queue_sub", lang, k=plan[sel], c=cap, h=h, m=m)}</div>'
             f'<div class="q-q">{"".join(rows)}</div>'
             f'<div class="q-caption">{tr("cal.plan_note", lang)} {tr("low.noguarantee", lang)}</div>')
+# lightweight hand-off to the maintenance team: the same plan as a file (no tickets, no accounts, nothing stored)
+plan_csv = pd.DataFrame([{"date": sel.isoformat(), "rank": it["rank"], "asset_id": it["asset_id"], "asset_type": it["asset_type"],
+                          "workshop": it["workshop"], "risk_7d": round(float(it["risk_7d"]), 4), "level": it["status"],
+                          "fault_type_if_failure": it["fault_type_if_failure"],
+                          "fault_applicable_to_type": i18n.applicable(it["fault_type_if_failure"], it["asset_type"]),
+                          "source": ctx.src} for it in q["items"]])
+with st.container(horizontal=True, gap="small"):
+    st.download_button(tr("ins.download", lang), plan_csv.to_csv(index=False).encode("utf-8"), file_name=f"qorga_plan_{ctx.src}_{sel}.csv",
+                       mime="text/csv", icon=":material/download:", type="tertiary", key="ins_dl", on_click="ignore")
 if sel != ctx.day and st.button(tr("cal.goto", lang), icon=":material/radar:", type="secondary"):
     st.session_state["_goto_day"] = sel  # applied by app.py before the date widget is created
     st.session_state.pop("cal_pick", None)

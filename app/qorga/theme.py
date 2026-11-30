@@ -14,7 +14,7 @@ import streamlit as st
 
 _WHITE = {
     "canvas": "#ffffff", "surface": "#ffffff", "mist": "#f5f7f8", "sunken": "#eef1f3", "hairline": "#e4e7eb",
-    "border": "#d5dae0", "ink": "#121a24", "ink2": "#556070", "ink3": "#626d7c", "on_ink": "#ffffff",
+    "border": "#d5dae0", "ink": "#121a24", "ink2": "#556070", "ink3": "#5a6472", "on_ink": "#ffffff",
     "accent": "#00718c", "accent_text": "#00718c", "accent_soft": "#e6f3f6",
     "series1": "#0086a3", "series2": "#6a4ce2", "norm": "#8a94a6", "grid": "#eef1f3", "axis": "#c9cfd6",
     "critical": "#d92d20", "critical_text": "#b42318", "critical_soft": "#fdecea", "critical_glyph": "#ffffff",
@@ -30,7 +30,7 @@ _WHITE = {
 }
 _DARK = {  # deep black: three lightness steps (canvas < surface < mist) + hairlines carry the structure, no glow
     "canvas": "#08090b", "surface": "#111418", "mist": "#171b20", "sunken": "#1d2228", "hairline": "#252b31",
-    "border": "#5f6a75", "ink": "#f8fafc", "ink2": "#a6b0ba", "ink3": "#8b95a0", "on_ink": "#08090b",
+    "border": "#5f6a75", "ink": "#f8fafc", "ink2": "#a6b0ba", "ink3": "#9ba5b0", "on_ink": "#08090b",
     "accent": "#15788c", "accent_text": "#5fcfe2", "accent_soft": "#0d2a31",
     "series1": "#2bb0c8", "series2": "#9b82f5", "norm": "#7c8792", "grid": "#1a1f25", "axis": "#343b43",
     "critical": "#f2564b", "critical_text": "#ff8f86", "critical_soft": "#2a1214", "critical_glyph": "#08090b",
@@ -87,12 +87,12 @@ def inject_css() -> None:
     scale = ("--t-hero: clamp(2.75rem, 4.4vw, 4.4rem); --t-page: clamp(2.4rem, 3.6vw, 3.25rem); --t-section: 2.05rem;"
              "--t-metric: clamp(5.5rem, 9vw, 8.75rem); --t-body: 1.3rem; --t-small: 1.15rem; --t-meta: 1.02rem;"
              "--t-fact: 1.4rem; --t-qid: 1.4rem; --t-qp: 2rem; --t-nav: 1.12rem; --t-btn: 1.18rem;"
-             "--h-btn: 58px; --h-nav: 54px; --pad-card: 44px; --w-page: 1520px; --t-dev: 2rem; --t-stat: 3.3rem;"
+             "--h-btn: 58px; --h-nav: 54px; --pad-card: 36px; --w-page: min(92vw, 1840px); --s-9: 64px; --t-dev: 2rem; --t-stat: 3.3rem;"
              if large else
              "--t-hero: clamp(2.25rem, 3.5vw, 3.25rem); --t-page: clamp(2rem, 3vw, 2.5rem); --t-section: 1.625rem;"
              "--t-metric: clamp(4.5rem, 7.4vw, 6.5rem); --t-body: 1.0625rem; --t-small: .9375rem; --t-meta: .875rem;"
              "--t-fact: 1.125rem; --t-qid: 1.15rem; --t-qp: 1.6rem; --t-nav: .95rem; --t-btn: 1rem;"
-             "--h-btn: 48px; --h-nav: 44px; --pad-card: 32px; --w-page: 1280px; --t-dev: 1.65rem; --t-stat: 2.6rem;")
+             "--h-btn: 48px; --h-nav: 44px; --pad-card: 28px; --w-page: min(90vw, 1680px); --s-9: 56px; --t-dev: 1.65rem; --t-stat: 2.6rem;")
     mobile = ("--t-hero: 2.5rem; --t-page: 2.05rem; --t-section: 1.6rem; --t-metric: 4.75rem; --s-9: 64px; --pad-card: 24px;"
               "--t-body: 1.15rem; --t-small: 1.05rem;" if large else
               "--t-hero: 2.125rem; --t-page: 1.75rem; --t-section: 1.375rem; --t-metric: 4rem; --s-9: 56px; --pad-card: 24px;")
@@ -106,7 +106,7 @@ def inject_css() -> None:
   --q-low-t:{k['low_text']}; --q-low-s:{k['low_soft']};
   --q-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   {scale}
-  --s-1:4px; --s-2:8px; --s-3:12px; --s-4:16px; --s-5:24px; --s-6:32px; --s-7:48px; --s-8:64px; --s-9:88px;
+  --s-1:4px; --s-2:8px; --s-3:12px; --s-4:16px; --s-5:24px; --s-6:32px; --s-7:48px; --s-8:64px;
   --shadow-card: {k['shadow']};
   /* selection: ink pill on white (approved), refined teal on deep black */
   --q-sel-bg: {k['accent_soft'] if dark else k['ink']}; --q-sel-ink: {k['accent_text'] if dark else k['on_ink']};
@@ -114,7 +114,16 @@ def inject_css() -> None:
   color-scheme: {'dark' if dark else 'light'};
 }}
 html, body, [data-testid="stAppViewContainer"] {{ font-feature-settings:"ss01" 0; }}
-.block-container, [data-testid="stMainBlockContainer"] {{ padding-top: 1.4rem; padding-bottom: 6rem; max-width: var(--w-page); }}
+.block-container, [data-testid="stMainBlockContainer"] {{ padding-top: 1rem; padding-bottom: 3rem; max-width: var(--w-page);
+  padding-left: clamp(1rem, 2.5vw, 3rem); padding-right: clamp(1rem, 2.5vw, 3rem); }}
+/* large mode reaches every control: Streamlit's own segmented/pill labels, date fields, slider labels, the fleet table (canvas grid) */
+button[data-variant="segmented_control"] p, button[data-variant="pills"] p {{ font-size:var(--t-nav) !important; }}
+[data-testid="stDateInput"] [role="spinbutton"], [data-testid="stDateInput"] [role="spinbutton"] + span {{ font-size:var(--t-small) !important; }}
+/* slider value labels (leaf text nodes, no test ids in 1.67): readable colour + large-mode size */
+[data-testid="stSlider"] p {{ font-size:var(--t-meta) !important; color:var(--q-ink2) !important; }}
+[data-testid="stDataFrame"] {{ zoom:{1.2 if large else 1}; }}
+/* active tab text: accent text token (the primary fill colour is 3.6:1 on the dark card) */
+[role="tab"][aria-selected="true"], [role="tab"][aria-selected="true"] p {{ color:var(--q-accent-t) !important; }}
 [data-testid="stHeader"] {{ display:none; }}
 h1, h2, h3, h4, h5 {{ font-weight: 500; letter-spacing: -0.015em; color: var(--q-ink); }}
 .q-num {{ font-variant-numeric: tabular-nums; }}
@@ -124,7 +133,7 @@ h1, h2, h3, h4, h5 {{ font-weight: 500; letter-spacing: -0.015em; color: var(--q
 [data-testid="stCheckbox"] label p, [data-testid="stToggle"] label p {{ font-size: var(--t-small) !important; }}
 
 /* ---------- top bar ---------- */
-.q-brand {{ font-weight: 600; font-size: 1.25rem; letter-spacing: .14em; color: var(--q-ink); white-space:nowrap; }}
+.q-brand {{ font-weight: 600; font-size: {'1.55rem' if large else '1.25rem'}; letter-spacing: .14em; color: var(--q-ink); white-space:nowrap; }}
 [data-testid="stPageLink"] a {{ border-radius:999px; padding:.5rem .7rem; min-height:var(--h-nav); border:1px solid transparent; white-space:nowrap;
   transition-property:background-color, border-color; transition-duration:150ms; -webkit-tap-highlight-color:transparent; }}
 [data-testid="stPageLink"] a p, [data-testid="stPageLink"] a span {{ font-size:var(--t-nav) !important; font-weight:500; color:var(--q-ink2); }}
@@ -183,7 +192,7 @@ div:has(> [data-testid="stElementContainer"] [data-testid="stPageLink"]):focus-v
 
 /* ---------- tabs and disclosures ---------- */
 [data-baseweb="tab"] {{ min-height:var(--h-btn); }}
-[data-baseweb="tab"] p {{ font-size:var(--t-btn) !important; font-weight:500; }}
+[data-baseweb="tab"] p, [role="tab"] p {{ font-size:var(--t-btn) !important; font-weight:500; }}
 [data-testid="stExpander"] details {{ border:1px solid var(--q-hair) !important; border-radius:16px !important; background:var(--q-surface); }}
 [data-testid="stExpander"] summary {{ min-height:calc(var(--h-btn) + 8px); padding:0 1.1rem !important; }}
 [data-testid="stExpander"] summary p {{ font-size:var(--t-btn) !important; font-weight:500; }}
@@ -205,7 +214,7 @@ div:has(> [data-testid="stElementContainer"] [data-testid="stPageLink"]):focus-v
 .q-title {{ font-size:var(--t-page); font-weight:300; letter-spacing:-0.03em; color:var(--q-ink); margin:var(--s-5) 0 var(--s-2); line-height:1.1; text-wrap:balance; }}
 .q-lead {{ color:var(--q-ink2); font-size:var(--t-body); max-width:46rem; line-height:1.55; }}
 .q-section {{ font-size:var(--t-section); font-weight:500; letter-spacing:-0.02em; color:var(--q-ink); margin:0 0 var(--s-1); line-height:1.2; }}
-.q-section-sub {{ font-size:var(--t-small); color:var(--q-ink3); margin:0 0 var(--s-5); max-width:40rem; line-height:1.5; }}
+.q-section-sub {{ font-size:var(--t-small); color:var(--q-ink3); margin:0 0 var(--s-4); max-width:40rem; line-height:1.5; }}
 .q-gap {{ height:var(--s-9); }}
 /* prediction replay controls: the day slider takes the free width; on phones the row wraps */
 .st-key-tm_controls {{ margin-top:var(--s-4); }}
@@ -219,6 +228,18 @@ div:has(> [data-testid="stElementContainer"] [data-testid="stPageLink"]):focus-v
 .q-doc p, .q-doc li {{ font-size:var(--t-body); color:var(--q-ink2); line-height:1.6; margin:0 0 var(--s-3); }}
 .q-doc ul {{ margin:0 0 var(--s-3) 1.2rem; padding:0; }}
 .q-doc b {{ color:var(--q-ink); font-weight:600; }}
+.q-perf {{ width:100%; border-collapse:collapse; margin:var(--s-3) 0 var(--s-2); font-size:var(--t-body); }}
+.q-perf th, .q-perf td {{ padding:.55rem .4rem; border-bottom:1px solid var(--q-hair); text-align:left; vertical-align:baseline; }}
+.q-perf thead th {{ font-size:var(--t-meta); color:var(--q-ink3); font-weight:500; }}
+.q-perf tbody th {{ font-weight:400; color:var(--q-ink2); }}
+.q-perf td {{ font-variant-numeric:tabular-nums; white-space:nowrap; text-align:right; color:var(--q-ink); }}
+.q-perf td:first-of-type {{ font-weight:600; }}
+.q-perf thead th:not(:first-child) {{ text-align:right; }}
+@media (max-width: 760px) {{ .q-perf {{ font-size:var(--t-meta); }} .q-perf td {{ white-space:normal; }} .q-perf th, .q-perf td {{ padding:.45rem .25rem; }} }}
+.q-sum {{ margin:0 0 var(--s-3) 1.1rem; padding:0; }}
+.q-sum li {{ font-size:var(--t-body); color:var(--q-ink2); line-height:1.55; margin:0 0 .35rem; }}
+.q-sec {{ margin-top:var(--s-5); }}
+.q-fault .q-na {{ display:block; font-size:var(--t-meta); color:var(--q-ink3); font-weight:400; }}
 
 /* ---------- primary metric ---------- */
 .q-metric {{ display:flex; align-items:flex-end; gap:var(--s-5); flex-wrap:wrap; margin-top:var(--s-6); }}

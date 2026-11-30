@@ -23,7 +23,9 @@ lang, K = ctx.lang, t()
 snapshot = st.session_state._replay_snapshot
 if snapshot is not None:
     ui.source_banner(ctx)
-st.html(f'<div class="q-title">{tr("nav.timemachine", lang)}</div><div class="q-lead">{tr("tm.lead2", lang)}</div>')
+st.html(f'<div class="q-title">{tr("nav.timemachine", lang)}</div><div class="q-lead">{tr("tm.lead_short", lang)}</div>')
+with st.expander(tr("tm.lead_more", lang), icon=":material/help:"):
+    st.markdown(tr("tm.lead2", lang))
 if snapshot is None:
     ui.callout(tr("tm.nodata", lang), "warn")
     st.stop()
@@ -78,7 +80,7 @@ with st.container(border=True):
             f'<div class="side">{ui.tag(r.status, lang)}<div class="cap">{tr("tm.risk_label", lang)}</div>'
             f'<div class="cap">{delta}</div></div></div>'
             f'<div class="q-facts" style="margin-top:var(--s-4)"><div class="q-fact"><div class="l">{tr("tm.fault_cat", lang)}</div>'
-            f'<div class="v">{i18n.fault(r.fault_type, lang)}</div></div>'
+            f'<div class="v">{i18n.fault_for(r.fault_type, r.asset_type, lang)}</div></div>'
             f'<div class="q-fact"><div class="l">{tr("tm.rank", lang, r=int(r.rank_in_date), n=fleet)}</div>'
             f'<div class="v">{tr("tm.alert_days", lang, k=alert_days)}'
             + (f'<br><span class="q-note">{tr("tm.first_alert", lang, d=f"{first_alert:%d.%m}")}</span>' if pd.notna(first_alert) else "")

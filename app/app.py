@@ -22,7 +22,7 @@ for p in (ROOT / "src", ROOT / "app"):
 
 import streamlit as st  # noqa: E402
 
-from qorga import islands, theme, ui  # noqa: E402
+from qorga import islands, state, theme, ui  # noqa: E402
 from qorga.data import Ctx, available_sources, load_source  # noqa: E402
 from qorga.i18n import LANG_LABEL, LANGS, tr  # noqa: E402
 
@@ -34,23 +34,27 @@ avail = available_sources()
 if "_qp_done" not in st.session_state:
     qp = st.query_params
     if qp.get("src") in avail:
-        st.session_state.src = qp["src"]
+        state.keep("src", qp["src"])
     if qp.get("lang") in LANGS:
-        st.session_state.lang = qp["lang"]
+        state.keep("lang", qp["lang"])
     if qp.get("theme") in ("light", "dark"):
         st.session_state.theme = qp["theme"]
     if qp.get("big") == "1":
-        st.session_state.big = True
+        state.keep("big", True)
     for p, key in (("asset", "sel_asset"), ("hl", "hl_asset"), ("focus", "mim_focus"), ("cal", "cal_pick")):
-        if qp.get(p):
-            st.session_state[key] = qp[p]
+        if qp.get(p):  # asset ids are upper case (A0060); a hand-typed a0060 opens the same card
+            st.session_state[key] = qp[p].strip().upper() if p in ("asset", "hl") else qp[p]
     if qp.get("day"):
         st.session_state._qp_day = qp["day"]
     st.session_state._qp_replay = {k: qp[k] for k in ("replay_case", "replay_step") if k in qp}
     st.session_state._qp_done = True
-st.session_state.setdefault("lang", "ru")
+# widget-bound view state: put the kept copies back before any widget exists (qorga.state)
+state.restore("src", "lang", "big", *(f"day_{k}" for k in avail))
+if not state.has("lang"):
+    state.keep("lang", "ru")
+if not state.has("big"):
+    state.keep("big", False)
 st.session_state.setdefault("theme", "light")
-st.session_state.setdefault("big", False)
 lang = st.session_state.lang if st.session_state.lang in LANGS else "ru"
 
 theme.inject_css()
@@ -73,10 +77,12 @@ secondary = [  # (page, one-line description shown in the menu)
 ]
 nav = st.navigation(primary + [pg for pg, _ in secondary], position="hidden")  # our own bar below replaces it
 is_replay = nav.url_path == "timemachine"
+if st.session_state.get("_page") != nav.url_path:  # where the user came from (the card's back button returns there)
+    st.session_state._came_from, st.session_state._page = st.session_state.get("_page"), nav.url_path
 if st.session_state.get("src") not in avail:
-    st.session_state.src = avail[0]
+    state.keep("src", avail[0])
 if is_replay and "backtest" in avail:
-    st.session_state.src = "backtest"
+    state.keep("src", "backtest")
 src = st.session_state.src
 data = load_source(src)
 dates = sorted(data["scored"].date.dt.date.unique())
@@ -84,15 +90,20 @@ dkey = f"day_{src}"
 if "_qp_day" in st.session_state:
     qd = st.session_state.pop("_qp_day")
     if qd in {d.isoformat() for d in dates}:
-        st.session_state[dkey] = date.fromisoformat(qd)
+        state.keep(dkey, date.fromisoformat(qd))
+    else:  # a shared link with a date outside this source: say so instead of silently showing another day
+        st.session_state._notice = ("ctl.bad_day", {"d": qd, "a": f"{dates[0]:%d.%m.%Y}", "b": f"{dates[-1]:%d.%m.%Y}"})
 if "_goto_day" in st.session_state:
-    st.session_state[dkey] = st.session_state.pop("_goto_day")
-if dkey not in st.session_state:
-    st.session_state[dkey] = dates[-1] if src == "test" else dates[len(dates) // 2]
+    state.keep(dkey, st.session_state.pop("_goto_day"))
+if st.session_state.get(dkey) not in dates:
+    state.keep(dkey, dates[-1] if src == "test" else dates[len(dates) // 2])
 replay = None
 if is_replay and src == "backtest":
     from qorga.replay import resolve_snapshot
     replay = resolve_snapshot(data["scored"], st.session_state)
+    if replay is not None:  # the snapshot binds source, date and asset atomically; keep them for the other pages
+        state.keep("src", "backtest")
+        state.keep(dkey, st.session_state[dkey])
 st.session_state._replay_snapshot = replay
 replay_params = replay.params if replay is not None else {}
 ctx = Ctx(src=src, data=data, day=st.session_state[dkey], lang=lang)
@@ -119,14 +130,14 @@ with st.container(horizontal=True, gap="small", vertical_alignment="center", key
             more.page_link(pg, label=pg.title, icon=pg.icon, query_params=link_params)
             more.html(f'<div class="q-menu-desc">{tr(desc, lang)}</div>')
     with st.container(horizontal=True, gap="small", vertical_alignment="center", key="q_ctl", width="content"):
-        st.segmented_control(tr("ctl.source", lang), avail, key="src", format_func=lambda k: tr(f"src.{k}", lang),
-                             label_visibility="collapsed", disabled=is_replay)
-        st.date_input(tr("ctl.date", lang), key=dkey, min_value=dates[0], max_value=dates[-1], format="DD.MM.YYYY",
-                      label_visibility="collapsed", width=136, disabled=is_replay)
+        st.segmented_control(tr("ctl.source", lang), avail, format_func=lambda k: tr(f"src.{k}", lang),
+                             label_visibility="collapsed", disabled=is_replay, **state.track("src"))
+        st.date_input(tr("ctl.date", lang), min_value=dates[0], max_value=dates[-1], format="DD.MM.YYYY",
+                      label_visibility="collapsed", width=136, disabled=is_replay, **state.track(dkey))
         # rarely changed preferences live behind one button labelled with the current language
         disp = st.popover(LANG_LABEL[lang], icon=":material/tune:", help=tr("ctl.display_help", lang), key="q_display")
-        disp.segmented_control(tr("ctl.lang", lang), list(LANGS), key="lang", format_func=lambda x: LANG_LABEL[x])
-        disp.toggle(tr("ctl.big", lang), key="big", help=tr("ctl.big_help", lang))
+        disp.segmented_control(tr("ctl.lang", lang), list(LANGS), format_func=lambda x: LANG_LABEL[x], **state.track("lang"))
+        disp.toggle(tr("ctl.big", lang), help=tr("ctl.big_help", lang), **state.track("big"))
         other = "light" if theme.mode() == "dark" else "dark"
         switch = ui.href(ctx, nav.url_path, **{"theme": other, "asset": params.get("asset"), **replay_params}).replace(
             f"embed_options={theme.mode()}_theme", f"embed_options={other}_theme")
@@ -138,4 +149,7 @@ with st.container(horizontal=True, gap="small", vertical_alignment="center", key
 # the address bar always describes the current view (reload / share = same view)
 st.query_params.from_dict({**params, **({"cal": st.session_state.cal_pick} if st.session_state.get("cal_pick") else {})})
 st.session_state.ctx = ctx
+if st.session_state.get("_notice"):
+    k, v = st.session_state.pop("_notice")
+    ui.callout(tr(k, lang, **v), "warn")
 nav.run()
