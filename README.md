@@ -14,6 +14,6 @@
 
 ```bash
 python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt
-.venv/bin/python deploy/selftest.py      # проверка хэшей и всех 36 страниц (3 языка × 2 режима × 6 разделов)
+.venv/bin/python deploy/selftest.py      # проверка хэшей и всех 42 страниц (3 языка × 2 режима × 7 разделов)
 .venv/bin/streamlit run app/app.py
 ```

@@ -36,25 +36,25 @@ dataframeBorderColor = "#e4e7eb"
 redColor = "#d92d20"
 orangeColor = "#f2a20c"
 blueColor = "#00718c"
-grayColor = "#6b7585"
+grayColor = "#626d7c"
 chartCategoricalColors = ["#0086a3", "#6a4ce2"]
 
 # Designed dark theme (not an inversion): graphite surfaces, same risk semantics, re-measured contrasts.
 [theme.dark]
-primaryColor = "#1a7f97"           # white text 4.64:1, 4.0:1 against the canvas
-backgroundColor = "#0d131a"
-secondaryBackgroundColor = "#1a2430"
-textColor = "#e8edf2"              # 15.8:1
-borderColor = "#707c8b"            # input boundary 4.0:1 on #141c25
-linkColor = "#5cc8de"              # 9.6:1
-codeBackgroundColor = "#1a2430"
-dataframeHeaderBackgroundColor = "#1a2430"
-dataframeBorderColor = "#283441"
-redColor = "#f0584c"
+primaryColor = "#15788c"           # white text 5.1:1
+backgroundColor = "#08090b"        # deep black canvas
+secondaryBackgroundColor = "#171b20"
+textColor = "#f8fafc"              # 19.0:1
+borderColor = "#5f6a75"            # input boundary 3.35:1 on #111418
+linkColor = "#5fcfe2"              # 10.9:1
+codeBackgroundColor = "#171b20"
+dataframeHeaderBackgroundColor = "#171b20"
+dataframeBorderColor = "#252b31"
+redColor = "#f2564b"
 orangeColor = "#f2a20c"
-blueColor = "#5cc8de"
-grayColor = "#8f9aa8"
-chartCategoricalColors = ["#2aa3bd", "#9478f2"]
+blueColor = "#5fcfe2"
+grayColor = "#8b95a0"
+chartCategoricalColors = ["#2bb0c8", "#9b82f5"]
 
 [[theme.fontFaces]]
 family = "Onest"

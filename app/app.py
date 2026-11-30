@@ -46,6 +46,7 @@ if "_qp_done" not in st.session_state:
             st.session_state[key] = qp[p]
     if qp.get("day"):
         st.session_state._qp_day = qp["day"]
+    st.session_state._qp_replay = {k: qp[k] for k in ("replay_case", "replay_step") if k in qp}
     st.session_state._qp_done = True
 st.session_state.setdefault("lang", "ru")
 st.session_state.setdefault("theme", "light")
@@ -58,13 +59,29 @@ islands.theme_guard(theme.mode())  # keeps Streamlit's own theme equal to the se
 if not avail:
     ui.callout(tr("nodata", lang), "warn")
     st.stop()
+# Information architecture: three primary workflows in the bar, every advanced tool one "More" click away.
+primary = [
+    st.Page("views/overview.py", title=tr("nav.overview", lang), icon=":material/radar:", default=True),
+    st.Page("views/asset.py", title=tr("nav.asset", lang), icon=":material/precision_manufacturing:"),
+    st.Page("views/calendar.py", title=tr("nav.calendar", lang), icon=":material/event_available:"),
+]
+secondary = [  # (page, one-line description shown in the menu)
+    (st.Page("views/compare.py", title=tr("nav.compare", lang), icon=":material/compare_arrows:"), "more.compare"),
+    (st.Page("views/timemachine.py", title=tr("nav.timemachine", lang), icon=":material/history:"), "more.timemachine"),
+    (st.Page("views/explorer.py", title=tr("nav.explorer", lang), icon=":material/view_list:"), "more.explorer"),
+    (st.Page("views/method.py", title=tr("nav.method", lang), icon=":material/menu_book:"), "more.method"),
+]
+nav = st.navigation(primary + [pg for pg, _ in secondary], position="hidden")  # our own bar below replaces it
+is_replay = nav.url_path == "timemachine"
 if st.session_state.get("src") not in avail:
     st.session_state.src = avail[0]
+if is_replay and "backtest" in avail:
+    st.session_state.src = "backtest"
 src = st.session_state.src
 data = load_source(src)
 dates = sorted(data["scored"].date.dt.date.unique())
 dkey = f"day_{src}"
-if "_qp_day" in st.session_state:  # only a date that exists in this view is accepted
+if "_qp_day" in st.session_state:
     qd = st.session_state.pop("_qp_day")
     if qd in {d.isoformat() for d in dates}:
         st.session_state[dkey] = date.fromisoformat(qd)
@@ -72,41 +89,51 @@ if "_goto_day" in st.session_state:
     st.session_state[dkey] = st.session_state.pop("_goto_day")
 if dkey not in st.session_state:
     st.session_state[dkey] = dates[-1] if src == "test" else dates[len(dates) // 2]
-
-pages = [
-    st.Page("views/overview.py", title=tr("nav.overview", lang), icon=":material/radar:", default=True),
-    st.Page("views/explorer.py", title=tr("nav.explorer", lang), icon=":material/view_list:"),
-    st.Page("views/asset.py", title=tr("nav.asset", lang), icon=":material/precision_manufacturing:"),
-    st.Page("views/compare.py", title=tr("nav.compare", lang), icon=":material/compare_arrows:"),
-    st.Page("views/calendar.py", title=tr("nav.calendar", lang), icon=":material/event_available:"),
-    st.Page("views/timemachine.py", title=tr("nav.timemachine", lang), icon=":material/history:"),
-]
-nav = st.navigation(pages, position="hidden")  # our own top bar below replaces the built-in one
+replay = None
+if is_replay and src == "backtest":
+    from qorga.replay import resolve_snapshot
+    replay = resolve_snapshot(data["scored"], st.session_state)
+st.session_state._replay_snapshot = replay
+replay_params = replay.params if replay is not None else {}
 ctx = Ctx(src=src, data=data, day=st.session_state[dkey], lang=lang)
-params = ui.state_params(ctx)
+params = {**ui.state_params(ctx), **replay_params}
 if st.session_state.get("sel_asset"):
     params["asset"] = st.session_state.sel_asset
+link_params = {k: v for k, v in params.items() if k not in ("replay_case", "replay_step")}
+current = next((pg for pg, _ in secondary if pg.url_path == nav.url_path), None)
+active = next((i for i, pg in enumerate(primary) if pg.url_path == nav.url_path), None)
+if active is not None:  # Streamlit marks the active link only with a generated class: style it by position
+    st.html(f'<style>.st-key-q_nav > :nth-child({active + 1}) [data-testid="stPageLink"] a {{ background:var(--q-sel-bg) !important;'
+            f' border-color:var(--q-sel-edge) !important; }} .st-key-q_nav > :nth-child({active + 1}) [data-testid="stPageLink"] a :is(p, span)'
+            f' {{ color:var(--q-sel-ink) !important; }}</style>')
 
-with st.container(horizontal=True, gap="small", vertical_alignment="center"):
-    st.html('<div class="q-brand" style="margin-right:1.6rem">QORGA</div>', width="content")
-    for pg in pages:
-        st.page_link(pg, label=pg.title, icon=pg.icon, query_params={k: v for k, v in params.items() if k != "asset"})
-
-ctl = st.container(horizontal=True, gap="small", vertical_alignment="center", horizontal_alignment="right")
-ctl.segmented_control(tr("ctl.source", lang), avail, key="src", format_func=lambda k: tr(f"src.{k}", lang),
-                      label_visibility="collapsed")
-ctl.date_input(tr("ctl.date", lang), key=dkey, min_value=dates[0], max_value=dates[-1], format="DD.MM.YYYY",
-               label_visibility="collapsed", width=136)
-ctl.segmented_control(tr("ctl.lang", lang), list(LANGS), key="lang", format_func=lambda x: LANG_LABEL[x],
-                      label_visibility="collapsed")
-ctl.toggle(tr("ctl.big", lang), key="big", help=tr("ctl.big_help", lang))
-other = "light" if theme.mode() == "dark" else "dark"
-switch = ui.href(ctx, nav.url_path, **{"theme": other, "asset": params.get("asset")}).replace(
-    f"embed_options={theme.mode()}_theme", f"embed_options={other}_theme")
-icon = "light_mode" if other == "light" else "dark_mode"
-ctl.html(f'<a class="q-pref" href="{switch}" target="_self" aria-label="{tr("ctl.to_" + other, lang)}" '
-         f'title="{tr("ctl.to_" + other, lang)}"><span class="ic" aria-hidden="true">{icon}</span>'
-         f'{tr("ctl." + other + "_short", lang)}</a>', width="content")
+with st.container(horizontal=True, gap="small", vertical_alignment="center", key="q_topbar"):
+    st.html('<div class="q-brand">QORGA</div>', width="content")
+    with st.container(horizontal=True, gap="small", vertical_alignment="center", key="q_nav", width="content"):
+        for pg in primary:
+            st.page_link(pg, label=pg.title, icon=pg.icon, query_params=link_params)
+        # the menu button names the open advanced page, so the user always sees where they are
+        more = st.popover(current.title if current else tr("nav.more", lang), icon=current.icon if current else ":material/apps:",
+                          help=tr("nav.more_help", lang), type="primary" if current else "tertiary", key="q_more")
+        for pg, desc in secondary:
+            more.page_link(pg, label=pg.title, icon=pg.icon, query_params=link_params)
+            more.html(f'<div class="q-menu-desc">{tr(desc, lang)}</div>')
+    with st.container(horizontal=True, gap="small", vertical_alignment="center", key="q_ctl", width="content"):
+        st.segmented_control(tr("ctl.source", lang), avail, key="src", format_func=lambda k: tr(f"src.{k}", lang),
+                             label_visibility="collapsed", disabled=is_replay)
+        st.date_input(tr("ctl.date", lang), key=dkey, min_value=dates[0], max_value=dates[-1], format="DD.MM.YYYY",
+                      label_visibility="collapsed", width=136, disabled=is_replay)
+        # rarely changed preferences live behind one button labelled with the current language
+        disp = st.popover(LANG_LABEL[lang], icon=":material/tune:", help=tr("ctl.display_help", lang), key="q_display")
+        disp.segmented_control(tr("ctl.lang", lang), list(LANGS), key="lang", format_func=lambda x: LANG_LABEL[x])
+        disp.toggle(tr("ctl.big", lang), key="big", help=tr("ctl.big_help", lang))
+        other = "light" if theme.mode() == "dark" else "dark"
+        switch = ui.href(ctx, nav.url_path, **{"theme": other, "asset": params.get("asset"), **replay_params}).replace(
+            f"embed_options={theme.mode()}_theme", f"embed_options={other}_theme")
+        icon = "light_mode" if other == "light" else "dark_mode"
+        disp.html(f'<a class="q-pref" href="{switch}" target="_self" aria-label="{tr("ctl.to_" + other, lang)}" '
+                  f'title="{tr("ctl.to_" + other, lang)}"><span class="ic" aria-hidden="true">{icon}</span>'
+                  f'{tr("ctl.to_" + other, lang)}</a>', width="content")
 
 # the address bar always describes the current view (reload / share = same view)
 st.query_params.from_dict({**params, **({"cal": st.session_state.cal_pick} if st.session_state.get("cal_pick") else {})})

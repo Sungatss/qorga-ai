@@ -1,6 +1,6 @@
-"""Обзор. Essential (always visible): the answer, the machine to inspect first, its risk, level,
-main deviation, actions, the 3D object. Supporting (cards): top-10 queue, fleet distribution, attention trend.
-Advanced (expander): how to read the scores. Queue order comes from qorga.intelligence.inspection_queue
+"""Обзор. Essential (first screen): the answer, the machine to inspect first, its risk, level, main deviation,
+the primary action and the top-10 queue (each row opens that asset). Supporting: the 3D object, fleet distribution,
+attention trend. Advanced (expander, plus the Methodology page): how to read the scores. Queue order comes from qorga.intelligence.inspection_queue
 (capacity 10 = official demo top-10). Retrospective outcomes are shown only after an explicit switch."""
 from types import SimpleNamespace
 
@@ -30,8 +30,8 @@ ev_focus, _drv, _ = evidence_for(ctx, focus)
 
 ui.source_banner(ctx)
 
-# ================================================================ essential
-left, right = st.columns([5, 6], gap="large", vertical_alignment="center")
+# ================================================================ essential: the answer next to the top-10 queue
+left, right = st.columns([5, 6], gap="large")
 with left:
     if hi:
         noun = i18n.plural_ru(hi, "устройство", "устройства", "устройств")
@@ -58,18 +58,9 @@ with left:
                      key=f"hero_open_{focus.asset_id}"):
             st.session_state.sel_asset = focus.asset_id
             st.switch_page("views/asset.py", query_params={**ui.state_params(ctx), "asset": focus.asset_id})
-        if st.button(tr("compare_similar", lang), type="secondary", icon=":material/compare_arrows:",
-                     key=f"hero_cmp_{focus.asset_id}"):
-            st.session_state.sel_asset = focus.asset_id
-            st.switch_page("views/compare.py", query_params={**ui.state_params(ctx), "asset": focus.asset_id})
+        if st.button(tr("plan", lang), type="secondary", icon=":material/event_available:", key="hero_plan"):
+            st.switch_page("views/calendar.py", query_params=ui.state_params(ctx))
 with right:
-    islands.machine3d(focus.asset_type, islands.parts_for(focus.asset_type, focus.status, ev_focus, lang),
-                      height=440, lang=lang)
-
-# ================================================================ supporting
-st.html('<div class="q-gap"></div>')
-q_col, f_col = st.columns([7, 5], gap="large")
-with q_col:
     with st.container(border=True):
         st.html(f'<div class="q-section">{tr("ov.queue_title", lang, d=f"{ctx.day:%d.%m.%Y}")}</div>'
                 f'<div class="q-section-sub">{tr("ov.queue_sub", lang)}</div>')
@@ -80,7 +71,7 @@ with q_col:
                 shown_sep = True
             ev, _d, _s = evidence_for(ctx, it)
             html.append(ui.queue_row(it.rank, it, ev, lang, selected=it is focus and hl is not None,
-                                     href=ui.href(ctx, "", hl=it.asset_id)))
+                                     href=ui.href(ctx, "asset", asset=it.asset_id)))
         st.html("".join(html) + "</div>")
         short = [it for it in items if it.hist_days < SHORT_HISTORY_DAYS]
         if short:
@@ -91,6 +82,14 @@ with q_col:
             ui.callout(f"<b>{tr('known_outcome', lang)}</b> {tr('ov.reveal_msg', lang, k=len(hits))}"
                        + (": " + ", ".join(hits) if hits else "") + ".", "reveal")
 
+# ================================================================ supporting: the object, the fleet, the trend
+st.html('<div class="q-gap"></div>')
+m_col, f_col = st.columns([6, 5], gap="large")
+with m_col:
+    st.html(f'<div class="q-subhead">{tr("ov.selected_title" if focus is not items[0] else "ov.first_title", lang)}: '
+            f'<b>{focus.asset_id}</b>, {i18n.atype(focus.asset_type, lang)}</div>')
+    islands.machine3d(focus.asset_type, islands.parts_for(focus.asset_type, focus.status, ev_focus, lang),
+                      height=440, lang=lang)
 with f_col:
     with st.container(border=True):
         st.html(f'<div class="q-section">{tr("ov.fleet_title", lang)}</div>'
@@ -127,3 +126,5 @@ with st.expander(tr("ov.how_title", lang), icon=":material/info:"):
     st.html(f'<ul style="margin:.2rem 0 1rem 1.1rem;line-height:1.9;font-size:var(--t-body);color:var(--q-ink2)">{rows}</ul>'
             f'<div class="q-lede" style="max-width:52rem">{tr("ov.how_body", lang)}{below}'
             f'{tr("ov.how_model", lang, m=ctx.data["manifest"]["model"])} {tr("low.noguarantee", lang)}</div>')
+    st.page_link("views/method.py", label=tr("nav.method", lang), icon=":material/menu_book:",
+                 query_params=ui.state_params(ctx))

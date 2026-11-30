@@ -7,6 +7,8 @@
   same numbers and the same formatting helpers (tests/test_i18n.py checks number parity with RU).
 Kazakh strings were drafted with an AI assistant: they need a native speaker's review before the demo
 (keys in KK_REVIEW are the least certain)."""
+import math
+
 from pm.texts import (ASSET_TYPES, DECIMALS, FAMILY_NAMES, FAULT_NAMES, SHORT_HISTORY_DAYS, SIGNALS, UNIT_KK, _fmt,
                       fmt_rate, fmt_risk, render_explanation, status)
 
@@ -56,11 +58,27 @@ S: dict[str, tuple[str, str, str]] = {
     # ---- navigation and global controls
     "app.title": ("QORGA AI — предиктивное ТО", "QORGA AI — болжамды техникалық қызмет", "QORGA AI — predictive maintenance"),
     "nav.overview": ("Обзор", "Шолу", "Overview"),
-    "nav.explorer": ("Оборудование", "Жабдық", "Equipment"),
-    "nav.asset": ("Устройство", "Құрылғы", "Asset"),
-    "nav.compare": ("Сравнение", "Салыстыру", "Compare"),
-    "nav.calendar": ("План осмотров", "Тексеру жоспары", "Inspection plan"),
-    "nav.timemachine": ("Машина времени", "Уақыт машинасы", "Time machine"),
+    "nav.asset": ("Оборудование", "Жабдық", "Equipment"),
+    "nav.calendar": ("Осмотры", "Тексерулер", "Inspections"),
+    "nav.more": ("Ещё", "Тағы", "More"),
+    "nav.more_help": ("Сравнение, повтор прогноза, весь парк, методика",
+                      "Салыстыру, болжамды қайталау, бүкіл парк, әдістеме",
+                      "Comparison, prediction replay, fleet list, methodology"),
+    "nav.explorer": ("Весь парк", "Бүкіл парк", "Fleet list"),
+    "nav.compare": ("Сравнение оборудования", "Жабдықты салыстыру", "Equipment comparison"),
+    "nav.timemachine": ("История прогнозов", "Болжамдар тарихы", "Prediction Replay"),
+    "nav.method": ("Методика", "Әдістеме", "Methodology"),
+    "more.explorer": ("Поиск и фильтры по всем 240 устройствам", "240 құрылғының бәрі бойынша іздеу және сүзгілер",
+                      "Search and filter all 240 assets"),
+    "more.compare": ("Устройство рядом с сопоставимыми", "Құрылғы салыстыруға болатындармен қатар",
+                     "An asset next to comparable ones"),
+    "more.timemachine": ("Как менялась оценка риска день за днём; исход по кнопке",
+                         "Қауіп бағасы күн сайын қалай өзгерді; нәтиже батырмамен",
+                         "How the risk estimate evolved day by day; outcome on request"),
+    "more.method": ("Как считаются оценки, уровни и нормы", "Бағалар, деңгейлер және нормалар қалай есептеледі",
+                    "How scores, levels and norms are computed"),
+    "ctl.display": ("Вид", "Көрініс", "Display"),
+    "ctl.display_help": ("Язык, тема и крупный режим", "Тіл, тақырып және ірі режим", "Language, theme and large mode"),
     "ctl.source": ("Данные", "Деректер", "Data"),
     "src.test": ("Прогноз", "Болжам", "Forecast"),
     "src.backtest": ("Ретроспектива", "Ретроспектива", "Retrospective"),
@@ -116,7 +134,7 @@ S: dict[str, tuple[str, str, str]] = {
     "rank": ("место {r} из {n} на {d}", "{d}: {n} ішінен {r}-орын", "rank {r} of {n} on {d}"),
     "open_card": ("Открыть карточку {id}", "{id} карточкасын ашу", "Open {id}"),
     "compare_similar": ("Сравнить с похожими", "Ұқсастармен салыстыру", "Compare with similar"),
-    "plan": ("План осмотров", "Тексеру жоспары", "Inspection plan"),
+    "plan": ("Перейти к осмотрам", "Тексерулерге өту", "Go to inspections"),
     "now": ("сейчас", "қазір", "now"),
     "norm": ("норма", "норма", "norm"),
     "reading": ("показание", "көрсеткіш", "reading"),
@@ -138,9 +156,11 @@ S: dict[str, tuple[str, str, str]] = {
     "ov.selected": ("Выбрано", "Таңдалды", "Selected"),
     "ov.level_note": ("Уровень «{label}»: {note}.", "«{label}» деңгейі: {note}.", "Level “{label}”: {note}."),
     "ov.queue_title": ("Топ-10 к осмотру на {d}", "{d}: тексеруге топ-10", "Top 10 to inspect on {d}"),
-    "ov.queue_sub": ("Сначала самые высокие оценки. Строка показывает устройство наверху.",
-                     "Алдымен ең жоғары бағалар. Жол құрылғыны жоғарыда көрсетеді.",
-                     "Highest scores first. A row shows that asset at the top."),
+    "ov.queue_sub": ("Сначала самые высокие оценки. Строка открывает карточку устройства.",
+                     "Алдымен ең жоғары бағалар. Жол құрылғы карточкасын ашады.",
+                     "Highest scores first. A row opens that asset."),
+    "ov.selected_title": ("Выбранное устройство", "Таңдалған құрылғы", "Selected asset"),
+    "ov.first_title": ("Первое в очереди", "Кезекте бірінші", "First in the queue"),
     "ov.queue_sep": ("Дальше плановый режим: высшие из оставшихся оценок, все ниже 20%.",
                      "Әрі қарай жоспарлы режим: қалғандарының ең жоғары бағалары, бәрі 20%-дан төмен.",
                      "Below this line: routine — the highest remaining scores, all under 20%."),
@@ -223,7 +243,7 @@ S: dict[str, tuple[str, str, str]] = {
                       "Бұл классификатор бағалары, калибрленген ықтималдықтар емес.",
                       "These are classifier scores, not calibrated probabilities."),
     "as.check_title": ("Что проверить при осмотре", "Тексеру кезінде нені қарау керек", "What to check during inspection"),
-    "as.check_item": ("сейчас {v} {u}, {dev}", "қазір {v} {u}, {dev}", "now {v} {u}, {dev}"),
+    "as.check_item": ("показание {v} {u}, {dev}", "көрсеткіш {v} {u}, {dev}", "reading {v} {u}, {dev}"),
     "as.dev_pct": ("{p}% к норме", "нормаға {p}%", "{p}% vs norm"),
     "as.norm_na": ("норма недоступна", "норма қолжетімсіз", "norm unavailable"),
     "as.check_note": ("Подсказка, с каких измерений начать, а не диагноз; осмотр не гарантирует, что отказа не будет.",
@@ -242,6 +262,10 @@ S: dict[str, tuple[str, str, str]] = {
                     "45 days up to the selected date. Dashed line = this asset's norm."),
     "as.sens_aria": ("{s}: показание и норма", "{s}: көрсеткіш және норма", "{s}: reading and norm"),
     "as.expl_title": ("Пояснение для инженера", "Инженерге түсіндірме", "Explanation for the engineer"),
+    "as.flow_more": ("Пошагово: показание, отклонение, оценка, осмотр", "Қадам бойынша: көрсеткіш, ауытқу, баға, тексеру",
+                     "Step by step: reading, deviation, score, inspection"),
+    "as.trends_title": ("Тренды", "Трендтер", "Trends"),
+    "as.fleet_link": ("Найти в списке парка", "Парк тізімінен табу", "Find in the fleet list"),
     "as.norm_title": ("Как считается норма", "Норма қалай есептеледі", "How the norm is computed"),
     "as.norm_body": ("Норма — обычные показания этого же устройства за дни t−66…t−7 (60 дней, без последней недели). "
                      "Для температур и тока она учитывает нагрузку и температуру среды в день показания. У новых "
@@ -257,6 +281,27 @@ S: dict[str, tuple[str, str, str]] = {
                      "no operating-mode data on the day of the reading, no norm is computed and this is stated next "
                      "to the value."),
     "as.tech_title": ("Технические детали", "Техникалық мәліметтер", "Technical details"),
+    "me.title": ("Методика и ограничения", "Әдістеме және шектеулер", "Methodology and limitations"),
+    "me.lead": ("Как читать оценки на остальных страницах и чего они не обещают. Числа ниже взяты из файлов прогноза и отчёта о валидации.",
+                "Басқа беттердегі бағаларды қалай оқу керек және олар нені уәде етпейді. Төмендегі сандар болжам файлдары мен валидация есебінен алынған.",
+                "How to read the scores on the other pages and what they do not promise. Numbers below come from the forecast files and the validation report."),
+    "me.sources_title": ("Два вида данных", "Деректердің екі түрі", "Two kinds of data"),
+    "me.rules_title": ("Правила интерфейса", "Интерфейс ережелері", "Interface rules"),
+    "me.rule_past": ("Ничего после выбранной даты: тренды, план и пояснения используют только дни до неё включительно.",
+                     "Таңдалған күннен кейінгі ештеңе жоқ: трендтер, жоспар және түсіндірмелер тек сол күнге дейінгі күндерді пайдаланады.",
+                     "Nothing after the selected date: trends, plans and explanations use only days up to and including it."),
+    "me.rule_reveal": ("В ретроспективе фактический исход появляется только после явного нажатия.",
+                       "Ретроспективада нақты нәтиже тек анық басқаннан кейін шығады.",
+                       "In the retrospective, the actual outcome appears only after an explicit click."),
+    "me.rule_fault": ("Вид неисправности всегда условный: «если отказ произойдёт».",
+                      "Ақау түрі әрқашан шартты: «егер істен шықса».",
+                      "The fault type is always conditional: “if a failure occurs”."),
+    "me.rule_text": ("Пояснения — шаблоны над реальными числами модели и датчиков; языковая модель не используется.",
+                     "Түсіндірмелер — модель мен датчиктердің нақты сандарына негізделген үлгілер; тілдік модель қолданылмайды.",
+                     "Explanations are templates over real model and sensor numbers; no language model is used."),
+    "me.rule_3d": ("3D-модели условные: места установки датчиков в данных не указаны.",
+                   "3D-модельдер шартты: датчиктердің орнату орындары деректерде көрсетілмеген.",
+                   "3D models are conceptual: sensor mounting positions are not in the data."),
     "as.tech_row": ("Модель `{m}`, строка `{r}`; {how}.", "Модель `{m}`, жол `{r}`; {how}.", "Model `{m}`, row `{r}`; {how}."),
     "as.tech_stored": ("пояснение сохранено при прогнозе", "түсіндірме болжам кезінде сақталған",
                        "explanation stored at prediction time"),
@@ -275,14 +320,18 @@ S: dict[str, tuple[str, str, str]] = {
                     "no failure in the next 7 days"),
     # ---- deviation bars
     "dev.no_norm": ("нет нормы", "норма жоқ", "no norm"),
-    "dev.now_norm": ("сейчас {v} {u}, норма {r}", "қазір {v} {u}, норма {r}", "now {v} {u}, norm {r}"),
-    "dev.na_load": ("сейчас {v} {u}; норма недоступна: в этот день нет данных о режиме",
-                    "қазір {v} {u}; норма қолжетімсіз: бұл күні режим туралы дерек жоқ",
-                    "now {v} {u}; norm unavailable: no operating-mode data that day"),
-    "dev.na_hist": ("сейчас {v} {u}; норма недоступна: мало истории", "қазір {v} {u}; норма қолжетімсіз: тарих аз",
-                    "now {v} {u}; norm unavailable: too little history"),
+    "dev.now_norm": ("показание {v} {u}, норма {r}", "көрсеткіш {v} {u}, норма {r}", "reading {v} {u}, norm {r}"),
+    "dev.na_load": ("показание {v} {u}; норма недоступна: в этот день нет данных о режиме",
+                    "көрсеткіш {v} {u}; норма қолжетімсіз: бұл күні режим туралы дерек жоқ",
+                    "reading {v} {u}; norm unavailable: no operating-mode data that day"),
+    "dev.na_hist": ("показание {v} {u}; норма недоступна: мало истории", "көрсеткіш {v} {u}; норма қолжетімсіз: тарих аз",
+                    "reading {v} {u}; norm unavailable: too little history"),
     "dev.d7": (", за 7 дн. {d}", ", 7 күнде {d}", ", 7-day change {d}"),
     "dev.stale": ("последнее показание {n} дн. назад", "соңғы көрсеткіш {n} күн бұрын", "last reading {n} d ago"),
+    "reading.observed": ("измерено в выбранный день", "таңдалған күні өлшенген", "observed on selected day"),
+    "reading.carried": ("перенесено: последнее показание {n} дн. назад",
+                        "алдыңғы мән: соңғы көрсеткіш {n} күн бұрын", "carried forward: last reading {n} d ago"),
+    "reading.unknown": ("возраст показания неизвестен", "көрсеткіштің мерзімі белгісіз", "reading age unknown"),
     # ---- explorer
     "ex.title": ("Оборудование на {d}", "{d}: жабдық", "Equipment on {d}"),
     "ex.lead": ("Найдите устройство по номеру, типу, цеху или уровню. Строка открывает карточку.",
@@ -354,6 +403,13 @@ S: dict[str, tuple[str, str, str]] = {
                  "Cell colour = how many assets needed attention (▲ and ◆). This is each day's forecast workload, "
                  "not failure dates. The future is not shown."),
     "cal.capacity": ("Осмотров в день", "Күніне тексеру", "Inspections per day"),
+    "ins.title": ("Осмотры на {d}", "{d}: тексерулер", "Inspections on {d}"),
+    "ins.lead": ("Сначала самые высокие оценки риска, не больше выбранного числа осмотров в день. Строка открывает карточку.",
+                 "Алдымен ең жоғары қауіп бағалары, күніне таңдалған тексеру санынан аспайды. Жол карточканы ашады.",
+                 "Highest risk scores first, up to the chosen number of inspections per day. A row opens the asset."),
+    "ins.load_title": ("Нагрузка по дням", "Күндер бойынша жүктеме", "Workload by day"),
+    "ins.load_sub": ("Нажмите на день, чтобы увидеть его план.", "Жоспарын көру үшін күнді басыңыз.",
+                     "Select a day to see its plan."),
     "cal.day": ("День", "Күн", "Day"),
     "cal.day_fmt": ("{d}: требовали внимания {a}", "{d}: назар қажет {a}", "{d}: {a} needed attention"),
     "cal.queue_title": ("План на {d}", "{d}: жоспар", "Plan for {d}"),
@@ -380,6 +436,40 @@ S: dict[str, tuple[str, str, str]] = {
                 "арасында істен шығулар да, ақаусыз құрылғылар да бар. Нәтиже тек батырма арқылы ашылады.",
                 "Pick a case and step forward day by day. At every step the model sees only the past; the cases "
                 "include failures and assets without one. The outcome opens only on request."),
+    "tm.lead2": ("Предупредила бы модель заранее? Выберите случай и идите по дням. На каждом шаге — оценка риска отказа "
+                 "в ближайшие 7 дней, рассчитанная только по данным до этого дня. Среди случаев есть и отказы, и устройства "
+                 "без отказа. Исход открывается только по кнопке в конце.",
+                 "Модель алдын ала ескертер ме еді? Жағдайды таңдап, күндер бойынша жүріңіз. Әр қадамда — тек сол күнге "
+                 "дейінгі деректер бойынша есептелген алдағы 7 күндегі істен шығу қаупінің бағасы. Жағдайлар арасында "
+                 "істен шығулар да, ақаусыз құрылғылар да бар. Нәтиже тек соңындағы батырма арқылы ашылады.",
+                 "Would the model have warned in advance? Pick a case and step through the days. Each step shows the "
+                 "estimated seven-day failure risk, computed only from data up to that day. Cases include failures and "
+                 "assets without one. The outcome opens only with the button at the end."),
+    "tm.risk_label": ("Оценка риска отказа в ближайшие 7 дней", "Алдағы 7 күндегі істен шығу қаупінің бағасы",
+                      "Estimated seven-day failure risk"),
+    "tm.when": ("{d}, день {i} из {n}", "{d}, {n} күннің {i}-сі", "{d}, day {i} of {n}"),
+    "tm.delta": ("{d} п.п. к предыдущему дню", "алдыңғы күнге қарағанда {d} п.п.", "{d} pp vs the previous day"),
+    "tm.delta0": ("первый день случая", "жағдайдың бірінші күні", "first day of the case"),
+    "tm.fault_cat": ("Возможная категория неисправности, если отказ произойдёт", "Егер істен шықса, ақаудың ықтимал санаты",
+                     "Possible fault category if failure occurs"),
+    "tm.day_pick": ("День случая", "Жағдай күні", "Case day"),
+    "tm.play_end": ("Воспроизвести до конца", "Соңына дейін ойнату", "Play to the end"),
+    "tm.region_title": ("Предлагаемая зона осмотра", "Ұсынылатын тексеру аймағы", "Suggested inspection area"),
+    "tm.region": ("Предлагаемая зона осмотра по отклонению датчика: {p}. Это условная связь датчика с узлом, а не "
+                  "подтверждённая неисправность.",
+                  "Датчик ауытқуы бойынша ұсынылатын тексеру аймағы: {p}. Бұл датчик пен тораптың шартты байланысы, "
+                  "расталған ақау емес.",
+                  "Suggested inspection region based on sensor deviation: {p}. This is a conceptual sensor-to-part "
+                  "link, not a confirmed fault."),
+    "tm.region_none": ("Нет показаний, связанных с вероятной категорией, на этот день.",
+                       "Бұл күні ықтимал санатпен байланысты көрсеткіштер жоқ.",
+                       "No readings linked to the likely category on this day."),
+    "tm.alert_days": ("Дней с оценкой ≥50% до этого дня: {k}", "Осы күнге дейін ≥50% бағасы бар күндер: {k}",
+                      "Days at ≥50% so far: {k}"),
+    "tm.out_title": ("Исторический исход", "Тарихи нәтиже", "Historical outcome"),
+    "tm.out_hint": ("Исход взят из меток ретроспективы, модель их не видела. Кнопка доступна на последнем дне случая.",
+                    "Нәтиже ретроспектива белгілерінен алынған, модель оларды көрмеген. Батырма жағдайдың соңғы күнінде қолжетімді.",
+                    "The outcome comes from retrospective labels the model never saw. The button unlocks on the last day of the case."),
     "tm.nodata": ("Нет данных ретроспективы. Выполните python src/build_backtest.py.",
                   "Ретроспектива деректері жоқ. python src/build_backtest.py іске қосыңыз.",
                   "No retrospective data. Run python src/build_backtest.py."),
@@ -439,12 +529,28 @@ S: dict[str, tuple[str, str, str]] = {
     "m3d.fallback": ("Интерактивная модель недоступна. Показания по узлам:",
                      "Интерактивті модель қолжетімсіз. Тораптар бойынша көрсеткіштер:",
                      "Interactive model unavailable. Readings by part:"),
+    "m3d.region": ("Предлагаемая зона осмотра по отклонению датчика (условно).",
+                   "Датчик ауытқуы бойынша ұсынылатын тексеру аймағы (шартты).",
+                   "Suggested inspection region based on sensor deviation (conceptual)."),
+    "m3d.model": ("3D-модель", "3D-модель", "3D model"),
+    "m3d.std": ("Стандартная", "Стандартты", "Standard"),
+    "m3d.hd": ("Детальная (прототип)", "Толық (прототип)", "Detailed (prototype)"),
+    "m3d.hd_note": ("Детальная модель двигателя — оригинальная процедурная геометрия, прототип для оценки. "
+                    "Узлы, показания и связи датчиков те же, что у стандартной.",
+                    "Қозғалтқыштың толық моделі — түпнұсқа процедуралық геометрия, бағалауға арналған прототип. "
+                    "Тораптар, көрсеткіштер және датчик байланыстары стандарттағыдай.",
+                    "The detailed motor is original procedural geometry, a prototype for review. Parts, readings and "
+                    "sensor links are the same as in the standard model."),
     "m3d.close": ("Закрыть", "Жабу", "Close"),
 }
 
 # Least certain Kazakh wording (grammar or terminology) — first in line for native review.
 KK_REVIEW = ["ov.claim_hi", "ov.reveal_msg", "rank", "tm.day_of", "cal.day_fmt", "m3d.aria", "m3d.explode",
-             "cmp.same_title", "as.since", "ov.queue_sep", "ctl.big"]
+             "cmp.same_title", "as.since", "ov.queue_sep", "ctl.big", "nav.more_help", "more.compare",
+             "more.timemachine", "ctl.display", "ins.lead", "ins.load_sub", "as.flow_more", "me.lead", "me.rule_past",
+             "me.rule_text", "nav.timemachine", "more.timemachine", "tm.lead2", "tm.delta", "tm.fault_cat",
+             "tm.region", "tm.alert_days", "tm.out_hint", "tm.when", "m3d.region", "m3d.hd", "m3d.hd_note",
+             "reading.observed", "reading.carried", "reading.unknown", "as.check_item", "dev.now_norm", "dev.na_load", "dev.na_hist"]
 
 # Conceptual equipment parts (names only; mounting positions of sensors are NOT in the data).
 PARTS = {
@@ -508,6 +614,18 @@ MONTHS = {"ru": ["январь", "февраль", "март", "апрель", "
 _REF_EN = {"own": "this asset's norm", "type": "the typical norm for this equipment type",
            "own_load": "this asset's norm for the operating mode", "type_load": "the typical norm for the operating mode"}
 _STATUS_EN = {"high": "high priority", "medium": "medium priority", "low": "low priority"}
+
+
+def reading_freshness(age_days, lang: str) -> str:
+    """Describe existing age metadata; missing age never implies today's observation."""
+    if age_days is None:
+        return tr("reading.unknown", lang)
+    age = float(age_days)
+    if not math.isfinite(age):
+        return tr("reading.unknown", lang)
+    if age < 0 or not age.is_integer():
+        raise ValueError("reading age must be a nonnegative number of whole days")
+    return tr("reading.carried", lang, n=int(age)) if age else tr("reading.observed", lang)
 
 
 def _signal_en(ev: dict) -> str:

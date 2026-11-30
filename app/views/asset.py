@@ -1,6 +1,7 @@
-"""Устройство. Essential: nameplate, risk, level, rank, actions, the 3D explorer with real readings.
-Supporting: reading -> deviation -> risk -> inspection flow, why (deviations), conditional fault ranking,
-what to check, trends, RU/KZ/EN explanation. Advanced: norm method, technical details.
+"""Оборудование (asset card). Essential: identity + nameplate line, risk, level, rank, main deviation, the
+inspection checklist (from measured deviations only), the 3D explorer with real readings. Supporting: why
+(deviation bars), conditional fault ranking, RU/KZ/EN explanation, trends. Advanced (expanders): the
+reading -> deviation -> score -> inspection flow, norm method, technical details.
 Fault type is conditional on failure; scores never shown as 1/0. Retrospective outcome only after an explicit switch."""
 import pandas as pd
 import streamlit as st
@@ -38,13 +39,27 @@ ev, drivers, stored = evidence_for(ctx, row)
 h, sig = asset_window(ctx, pick, int(row.day))
 now = sig.iloc[-1]
 readings = [{"signal": s, "unit": SIGNALS[s][1], "value": now.get(f"{s}__value"), "reference": now.get(f"{s}__reference"),
-             "change_pct": now.get(f"{s}__change_pct")} for s in SIGNALS]
+             "change_pct": now.get(f"{s}__change_pct"), "age_days": now.get(f"{s}__age_days")} for s in SIGNALS]
 
-# ================================================================ essential
-left, right = st.columns([5, 6], gap="large", vertical_alignment="center")
+# what to check: the primary inspection action, built only from this asset's measured deviations
+checks = []
+for e in ev:
+    chg = e.get("change_pct")
+    dev = tr("as.dev_pct", lang, p=f"{chg:+.0f}") if chg is not None and chg == chg else tr("as.norm_na", lang)
+    val = f"{e['value']:.{ui.DECIMALS.get(e['unit'], 2)}f}"
+    line = (tr("as.check_item", lang, v=val, u=i18n.unit(e["unit"], lang), dev=dev)
+            + f" ({i18n.reading_freshness(e.get('age_days'), lang)})")
+    checks.append(f"<li><span><b>{i18n.signal(e['signal'], lang)}</b>: {line}</span></li>")
+
+# ================================================================ essential: identity, risk, evidence, inspection action
+left, right = st.columns([5, 6], gap="large")
 with left:
     note = ui.band_note(ctx, band)
+    plate = (f'{tr("as.kw_rpm", lang, kw=f"{meta.nominal_power_kw:g}", rpm=f"{meta.nominal_rpm:g}")}. '
+             f'{tr("as.since", lang)} {pd.Timestamp(meta.commissioning_date):%d.%m.%Y}. '
+             f'{tr("as.observed", lang)}: {tr("days", lang, n=int(row.hist_days))}.')
     st.html(f'<div class="q-page">{pick}<span> {i18n.atype(row.asset_type, lang)}, {ui.shop(row.workshop, lang)}</span></div>'
+            f'<div class="q-plateline">{plate}</div>'
             f'<div class="q-metric"><div class="big">{fmt_risk(row.risk_7d)}</div><div class="side">{ui.tag(band, lang)}'
             f'<div class="cap">{tr("risk7", lang)}</div>'
             f'<div class="cap">{tr("rank", lang, r=f"<b>{int(row.rank_in_date)}</b>", n=len(day), d=f"{ctx.day:%d.%m.%Y}")}</div></div></div>'
@@ -52,31 +67,30 @@ with left:
             + (f'<div class="q-caption">{tr("low.noguarantee", lang)}</div>' if band == "low" else "")
             + f'<div class="q-facts"><div class="q-fact"><div class="l">{tr("if_failure", lang)}</div>'
             f'<div class="v">{i18n.fault(row.fault_type, lang)}</div></div>'
-            f'<div class="q-fact"><div class="l">{tr("as.power", lang)}</div><div class="v">'
-            f'{tr("as.kw_rpm", lang, kw=f"{meta.nominal_power_kw:g}", rpm=f"{meta.nominal_rpm:g}")}</div></div>'
-            f'<div class="q-fact"><div class="l">{tr("as.since", lang)}</div><div class="v">{pd.Timestamp(meta.commissioning_date):%d.%m.%Y}</div></div>'
-            f'<div class="q-fact"><div class="l">{tr("as.observed", lang)}</div><div class="v">{tr("days", lang, n=int(row.hist_days))}</div></div></div>')
+            f'<div class="q-fact"><div class="l">{tr("main_dev", lang)}</div><div class="v">{ui.short_why(ev, lang)}</div></div></div>')
     if row.hist_days < SHORT_HISTORY_DAYS:
         ui.callout(tr("as.short_hist", lang, n=int(row.hist_days)), "warn")
+    if checks:
+        st.html(f'<div class="q-subhead" style="margin-top:var(--s-6)">{tr("as.check_title", lang)}</div>'
+                f'<ol class="q-steps">{"".join(checks)}</ol><div class="q-caption">{tr("as.check_note", lang)}</div>')
     st.write("")
     with st.container(horizontal=True, gap="small"):
-        if st.button(tr("compare_similar", lang), type="primary", icon=":material/compare_arrows:", key="asset_cmp"):
+        if st.button(tr("compare_similar", lang), type="secondary", icon=":material/compare_arrows:", key="asset_cmp"):
             st.switch_page("views/compare.py")
-        if st.button(tr("plan", lang), type="secondary", icon=":material/event_available:", key="asset_plan"):
+        if st.button(tr("plan", lang), type="tertiary", icon=":material/event_available:", key="asset_plan"):
             st.switch_page("views/calendar.py")
 with right:
-    islands.machine3d(row.asset_type, islands.parts_for(row.asset_type, band, ev, lang, readings), height=460, lang=lang)
+    hd = False
+    if row.asset_type == "motor":  # prototype: the detailed motor is opt-in; the standard model stays the default
+        mdl = st.segmented_control(tr("m3d.model", lang), ["std", "hd"], key="m3d_variant", default="std",
+                                   format_func=lambda v: tr(f"m3d.{v}", lang), label_visibility="collapsed")
+        hd = mdl == "hd"
+    islands.machine3d(row.asset_type, islands.parts_for(row.asset_type, band, ev, lang, readings), height=460, lang=lang, hd=hd)
+    if hd:
+        st.html(f'<div class="q-caption">{tr("m3d.hd_note", lang)}</div>')
 
-# ================================================================ supporting: the explanation as one visual sequence
+# ================================================================ supporting: evidence in full
 st.html('<div class="q-gap"></div>')
-top_ev = ev[0] if ev else None
-part = islands.SIGNAL_PART[row.asset_type].get(top_ev["signal"]) if top_ev else None
-with st.container(border=True):
-    st.html(f'<div class="q-section">{tr("as.flow_title", lang)}</div>'
-            f'<div class="q-section-sub">{tr("as.flow.caveat", lang)}</div>'
-            + ui.flow_html(top_ev, float(row.risk_7d), band, i18n.part(part, lang) if part else None, lang))
-
-st.html('<div style="height:1.5rem"></div>')
 c1, c2 = st.columns([7, 5], gap="large")
 with c1:
     with st.container(border=True):
@@ -90,18 +104,23 @@ with c2:
                 + ui.fault_list(fault_ranking(row), fmt_score, lang=lang)
                 + f'<div class="q-caption">{tr("as.fault_note", lang)}</div>')
 
-if ev:
-    items = []
-    for e in ev:
-        chg = e.get("change_pct")
-        dev = tr("as.dev_pct", lang, p=f"{chg:+.0f}") if chg is not None and chg == chg else tr("as.norm_na", lang)
-        val = f"{e['value']:.{ui.DECIMALS.get(e['unit'], 2)}f}"
-        line = tr("as.check_item", lang, v=val, u=i18n.unit(e["unit"], lang), dev=dev)
-        items.append(f"<li><span><b>{i18n.signal(e['signal'], lang)}</b>: {line}</span></li>")
-    st.html('<div style="height:1.5rem"></div>' + ui.callout_html(
-        f'<div class="q-section" style="font-size:calc(var(--t-section) * .8)">{tr("as.check_title", lang)}</div>'
-        f'<ol class="q-steps">{"".join(items)}</ol>'
-        f'<div class="q-caption">{tr("as.check_note", lang)}</div>', "check"))
+# ================================================================ supporting: explanation RU / KZ / EN (official requirement)
+st.html('<div style="height:1.5rem"></div>')
+with st.container(border=True):
+    st.html(f'<div class="q-section">{tr("as.expl_title", lang)}</div>')
+    order = [lang] + [lg for lg in LANGS if lg != lang]
+    tabs = st.tabs([LANG_NAME[lg] for lg in order])
+    for tab, lg in zip(tabs, order):
+        lines = i18n.explanation(row.to_dict(), ev, drivers, lg, ctx.bands.get(band), (ctx.rel or {}).get("cold14"))
+        tab.markdown("\n".join(f"- {ln[2:]}" if ln.startswith("- ") else f"\n{ln}\n" for ln in lines))
+    if "actual_fault" in row.index and st.toggle(tr("reveal_toggle", lang), key=f"rev_{pick}_{ctx.day}"):
+        k = row.days_to_failure
+        if row.actual_fault != "healthy":
+            f = i18n.fault(row.actual_fault, lang)
+            outcome = tr("as.out_fail", lang, f=f, k=int(k)) if k == k else tr("as.out_fail_nok", lang, f=f)
+        else:
+            outcome = tr("as.out_none", lang)
+        ui.callout(f"<b>{tr('known_outcome', lang)}</b> {outcome}.", "reveal")
 
 # ================================================================ supporting: trends
 st.html('<div class="q-gap"></div>')
@@ -133,30 +152,17 @@ if sigs:
             name, u = i18n.signal(s, lang), i18n.unit(unit, lang)
             with col:
                 st.html(f'<div style="font-weight:500;font-size:var(--t-body);margin-bottom:.3rem">{name}, {u}</div>')
-                islands.timeline(x, [{"name": tr("reading", lang), "values": vals, "color": K["series1"], "label": tr("now", lang)},
+                islands.timeline(x, [{"name": tr("reading", lang), "values": vals, "color": K["series1"], "label": tr("reading", lang)},
                                      {"name": tr("norm", lang), "values": ref, "color": K["norm"], "dash": True}],
                                  height=200, unit=u, dec=dec, aria=tr("as.sens_aria", lang, s=name), rpad=52)
 
-# ================================================================ supporting: explanation RU / KZ / EN
-st.html('<div class="q-gap"></div>')
-with st.container(border=True):
-    st.html(f'<div class="q-section">{tr("as.expl_title", lang)}</div>')
-    order = [lang] + [lg for lg in LANGS if lg != lang]
-    tabs = st.tabs([LANG_NAME[lg] for lg in order])
-    for tab, lg in zip(tabs, order):
-        lines = i18n.explanation(row.to_dict(), ev, drivers, lg, ctx.bands.get(band), (ctx.rel or {}).get("cold14"))
-        tab.markdown("\n".join(f"- {ln[2:]}" if ln.startswith("- ") else f"\n{ln}\n" for ln in lines))
-    if "actual_fault" in row.index and st.toggle(tr("reveal_toggle", lang), key=f"rev_{pick}_{ctx.day}"):
-        k = row.days_to_failure
-        if row.actual_fault != "healthy":
-            f = i18n.fault(row.actual_fault, lang)
-            outcome = tr("as.out_fail", lang, f=f, k=int(k)) if k == k else tr("as.out_fail_nok", lang, f=f)
-        else:
-            outcome = tr("as.out_none", lang)
-        ui.callout(f"<b>{tr('known_outcome', lang)}</b> {outcome}.", "reveal")
-
 # ================================================================ advanced
 st.html('<div style="height:2rem"></div>')
+top_ev = ev[0] if ev else None
+part = islands.SIGNAL_PART[row.asset_type].get(top_ev["signal"]) if top_ev else None
+with st.expander(tr("as.flow_more", lang), icon=":material/linear_scale:"):
+    st.html(f'<div class="q-section-sub">{tr("as.flow.caveat", lang)}</div>'
+            + ui.flow_html(top_ev, float(row.risk_7d), band, i18n.part(part, lang) if part else None, lang))
 with st.expander(tr("as.norm_title", lang), icon=":material/straighten:"):
     st.markdown(tr("as.norm_body", lang))
 with st.expander(tr("as.tech_title", lang), icon=":material/info:"):
