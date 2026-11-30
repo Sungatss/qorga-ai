@@ -41,17 +41,19 @@ with left:
     rest = tr("ov.rest_med", lang, m=med) if med else tr("ov.rest_none", lang)
     note = ui.band_note(ctx, focus.status)
     who = tr("ov.selected", lang) if focus is not items[0] else tr("ov.first", lang)
-    st.html(f'<div class="q-statement">{claim}<span>{rest}</span></div>'
+    head = (f'<div class="q-statement">{claim}<span>{rest}</span></div>'
             f'<div class="q-metric"><div class="big">{fmt_risk(focus.risk_7d)}</div><div class="side">'
             f'{ui.tag(focus.status, lang)}<div class="cap">{who}: <b>{focus.asset_id}</b>, '
             f'{i18n.atype(focus.asset_type, lang)}, {ui.shop(focus.workshop, lang)}</div>'
-            f'<div class="cap">{tr("risk7", lang)}</div></div></div>'
-            f'<div class="q-facts"><div class="q-fact"><div class="l">{tr("if_failure", lang)}</div>'
-            f'<div class="v">{i18n.fault(focus.fault_type, lang)}</div></div>'
-            f'<div class="q-fact"><div class="l">{tr("main_dev", lang)}</div><div class="v">{ui.short_why(ev_focus, lang)}</div></div></div>'
-            + (f'<div class="q-caption" style="margin-top:1rem">'
-               f'{tr("ov.level_note", lang, label=i18n.band_label(focus.status, lang), note=note)}</div>' if note else "")
-            + ('' if hi else f'<div class="q-caption">{tr("low.noguarantee", lang)}</div>'))
+            f'<div class="cap">{tr("risk7", lang)}</div></div></div>')
+    facts = (f'<div class="q-facts"><div class="q-fact"><div class="l">{tr("if_failure", lang)}</div>'
+             f'<div class="v">{i18n.fault(focus.fault_type, lang)}</div></div>'
+             f'<div class="q-fact"><div class="l">{tr("main_dev", lang)}</div><div class="v">{ui.short_why(ev_focus, lang)}</div></div></div>'
+             + (f'<div class="q-caption" style="margin-top:1rem">'
+                f'{tr("ov.level_note", lang, label=i18n.band_label(focus.status, lang), note=note)}</div>' if note else "")
+             + ('' if hi else f'<div class="q-caption">{tr("low.noguarantee", lang)}</div>'))
+    # desktop: facts under the risk (unchanged); phone: the primary action right under the risk, facts after it
+    st.html(head + f'<div class="q-desk">{facts}</div>')
     st.write("")
     with st.container(horizontal=True, gap="small"):
         if st.button(tr("open_card", lang, id=focus.asset_id), type="primary", icon=":material/arrow_forward:",
@@ -60,6 +62,7 @@ with left:
             st.switch_page("views/asset.py", query_params={**ui.state_params(ctx), "asset": focus.asset_id})
         if st.button(tr("plan", lang), type="secondary", icon=":material/event_available:", key="hero_plan"):
             st.switch_page("views/calendar.py", query_params=ui.state_params(ctx))
+    st.html(f'<div class="q-mob">{facts}</div>')
 with right:
     with st.container(border=True):
         st.html(f'<div class="q-section">{tr("ov.queue_title", lang, d=f"{ctx.day:%d.%m.%Y}")}</div>'

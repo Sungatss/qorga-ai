@@ -234,12 +234,11 @@ function gear(cx,cy,cz,r,w,axis,teeth,part){ cyl(cx,cy,cz,r,w,axis,Math.max(20,t
   const A=axis==='x'?X:axis==='y'?Y:Z; for(let i=0;i!==teeth;i++){ const a=i/teeth*2*Math.PI; const [rd,td]=radial(axis,a);
     ob(add([cx,cy,cz],mul(rd,r+0.035)),A,rd,td,w/2,0.04,0.028,part); } }
 const T=D.type; let GROUND=-1.0, CUT='z';
-if(T==='motor' && D.hd){
-  // detailed TEFC induction motor (original procedural geometry, same part ids as the standard model);
-  // level of detail: half the segments on narrow or touch screens (measured ~95 -> see docs/FRONTEND.md)
-  const LOD=(innerWidth<700||matchMedia('(pointer: coarse)').matches)?0.5:1, sg=n=>Math.max(6,Math.round(n*LOD));
+let LITE=null;
+function motorHD(LOD){  // detailed TEFC induction motor (original procedural geometry, same part ids as the standard model)
+  EX=[0,0,0]; SHELL=false; const sg=n=>Math.max(6,Math.round(n*LOD));
   SHELL=true; cyl(0,0,0,0.78,1.9,'x',sg(48),'housing');
-  const NF=LOD<1?24:36; for(let i=0;i!==NF;i++){ const a=i/NF*2*Math.PI; if(Math.sin(a)<-0.62) continue; const [rd,td]=radial('x',a);
+  const NF=LOD>=1?36:LOD>=0.5?24:12; for(let i=0;i!==NF;i++){ const a=i/NF*2*Math.PI; if(Math.sin(a)<-0.62) continue; const [rd,td]=radial('x',a);
     ob(mul(rd,0.845),X,rd,td,0.9,0.07,0.012,'housing'); }
   tube(0.93,0,0,0.84,0.7,0.06,'x',sg(48),'housing'); tube(-0.93,0,0,0.84,0.7,0.06,'x',sg(48),'housing');
   cyl(0.15,0.88,0,0.05,0.16,'y',sg(10),'housing'); tube(0.15,1.04,0,0.12,0.07,0.05,'z',sg(16),'housing');
@@ -264,6 +263,12 @@ if(T==='motor' && D.hd){
   [0.62,-0.62].forEach(sx=>[0.48,-0.48].forEach(sz=>{ box(sx,-0.82,sz,0.36,0.24,0.26,'base'); box(sx,-0.955,sz,0.46,0.04,0.36,'base'); }));
   box(0,-0.995,0,2.2,0.04,1.4,'base');
   GROUND=-1.02;
+
+}
+if(T==='motor' && D.hd){
+  // level of detail: half the segments on narrow/touch screens; a ~1/3 mesh is drawn only while the view moves
+  const full=(innerWidth<700||matchMedia('(pointer: coarse)').matches)?0.5:1;
+  motorHD(full*0.35); LITE=faces.splice(0); motorHD(full);
 } else if(T==='motor'){
   SHELL=true; cyl(0,0,0,0.8,1.9,'x',32,'housing');
   for(let i=0;i!==16;i++){ const a=i/16*2*Math.PI; if(Math.sin(a)<-0.55) continue; const [rd,td]=radial('x',a);
@@ -314,7 +319,7 @@ if(T==='motor' && D.hd){
 // centre the model on its bounding box and fit it to the stage (rotation-safe radii)
 { let lo=[1e9,1e9,1e9], hi=[-1e9,-1e9,-1e9]; faces.forEach(fc=>fc.p.forEach(v=>{ for(let i=0;i!==3;i++){ lo[i]=Math.min(lo[i],v[i]); hi[i]=Math.max(hi[i],v[i]); } }));
   const C=[(lo[0]+hi[0])/2,(lo[1]+hi[1])/2,(lo[2]+hi[2])/2];
-  faces.forEach(fc=>{ fc.p=fc.p.map(v=>[v[0]-C[0],v[1]-C[1],v[2]-C[2]]); });   // fc.c stays in model space: the cut plane does not move
+  faces.forEach(fc=>{ fc.p=fc.p.map(v=>[v[0]-C[0],v[1]-C[1],v[2]-C[2]]); }); if(LITE) LITE.forEach(fc=>{ fc.p=fc.p.map(v=>[v[0]-C[0],v[1]-C[1],v[2]-C[2]]); });   // fc.c stays in model space: the cut plane does not move
   GROUND-=C[1]; var RXZ=0, RY=0; faces.forEach(fc=>fc.p.forEach(v=>{ RXZ=Math.max(RXZ,Math.hypot(v[0],v[2])); RY=Math.max(RY,Math.abs(v[1])); })); }
 // ------------------------------------------------------------ view state
 const DEF={yaw:-0.62,pitch:0.3,zoom:1}; let yaw=DEF.yaw, pitch=DEF.pitch, zoom=1, ex=0, exT=0, cut=false, sel=null;
@@ -342,7 +347,7 @@ function render(){
   g.fillStyle=grd; g.beginPath(); g.ellipse(gp[0],gp[1],sr,sr*0.2,0,0,2*Math.PI); g.fill();
   const ef=ex;
   const vis=[];
-  for(const fc of faces){ if(cut&&fc.shell&&fc.c[CUT==='x'?0:2]>0.02) continue;
+  for(const fc of (moving&&LITE&&R.dataset.lite!=='off'?LITE:faces)){ if(cut&&fc.shell&&fc.c[CUT==='x'?0:2]>0.02) continue;
     const r=fc.p.map(v=>rot([v[0]+fc.ex[0]*ef,v[1]+fc.ex[1]*ef,v[2]+fc.ex[2]*ef]));
     let z=0; for(const v of r) z+=v[2]; vis.push({r,z:z/r.length,fc}); }
   vis.sort((a,b)=>a.z-b.z);
@@ -360,9 +365,10 @@ function render(){
     drawn.push({pts,part:it.fc.part,z:it.z}); }
   placeMarks(vis,proj);
   const ms=performance.now()-t0; stats.push(ms); if(stats.length>40) stats.shift();
-  R.dataset.renderMs=(stats.reduce((a,b)=>a+b,0)/stats.length).toFixed(2); R.dataset.faces=String(faces.length);
+  R.dataset.renderMs=(stats.reduce((a,b)=>a+b,0)/stats.length).toFixed(2); R.dataset.faces=String(faces.length); if(LITE) R.dataset.liteFaces=String(LITE.length);
   R.dataset.view=JSON.stringify({yaw:+yaw.toFixed(3),pitch:+pitch.toFixed(3),zoom:+zoom.toFixed(3),ex:+ex.toFixed(3),cut,sel});
 }
+let moving=false, still=0; function moved(){ if(!LITE) return; moving=true; clearTimeout(still); still=setTimeout(()=>{ moving=false; ask(); },160); }
 let req=0; function ask(){ if(R.isConnected===false) return; if(!req) req=requestAnimationFrame(()=>{ req=0; if(R.isConnected===false) return; render(); }); }
 // ------------------------------------------------------------ hotspots (focusable), parts list, info panel
 const markEls={};
@@ -407,21 +413,21 @@ function setExplode(target){ exT=target; btn('expl').setAttribute('aria-pressed'
 let drag=null;
 cv.addEventListener('pointerdown',e=>{ drag={x:e.clientX,y:e.clientY,yaw,pitch,moved:false}; cv.setPointerCapture(e.pointerId); cv.classList.add('grab'); });
 cv.addEventListener('pointermove',e=>{ if(!drag) return; const dx=e.clientX-drag.x, dy=e.clientY-drag.y; if(Math.abs(dx)+Math.abs(dy)>4) drag.moved=true;
-  yaw=drag.yaw+dx*0.01; if(e.pointerType!=='touch'||document.fullscreenElement) pitch=Math.max(-0.25,Math.min(1.15,drag.pitch+dy*0.006)); ask(); });
+  yaw=drag.yaw+dx*0.01; if(e.pointerType!=='touch'||document.fullscreenElement) pitch=Math.max(-0.25,Math.min(1.15,drag.pitch+dy*0.006)); if(drag.moved) moved(); ask(); });
 cv.addEventListener('pointerup',e=>{ const d=drag; drag=null; cv.classList.remove('grab'); if(d&&!d.moved) pick(e); });
 cv.addEventListener('pointercancel',()=>{ drag=null; cv.classList.remove('grab'); });
 function inPoly(x,y,pts){ let c=false; for(let i=0,j=pts.length-1;i!==pts.length;j=i++){ const a=pts[i], b=pts[j];
   if(((a[1]>y)!==(b[1]>y)) && (x < (b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])) c=!c; } return c; }
 function pick(e){ const r=cv.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top;
   for(let i=drawn.length-1;i>=0;i--){ if(inPoly(x,y,drawn[i].pts)){ const id=drawn[i].part; if(byId[id]) select(sel===id?null:id); return; } } select(null); }
-cv.addEventListener('wheel',e=>{ if(!document.fullscreenElement) return; e.preventDefault(); zoom=Math.max(0.6,Math.min(2.4,zoom*(e.deltaY>0?1/1.1:1.1))); ask(); },{passive:false});
+cv.addEventListener('wheel',e=>{ if(!document.fullscreenElement) return; e.preventDefault(); zoom=Math.max(0.6,Math.min(2.4,zoom*(e.deltaY>0?1/1.1:1.1))); moved(); ask(); },{passive:false});
 const ids=PARTS.map(p=>p.id);
 cv.addEventListener('keydown',e=>{ const k=e.key; let used=true;
   if(k==='ArrowLeft') yaw-=0.15; else if(k==='ArrowRight') yaw+=0.15; else if(k==='ArrowUp') pitch=Math.max(-0.25,pitch-0.1); else if(k==='ArrowDown') pitch=Math.min(1.15,pitch+0.1);
   else if(k==='+'||k==='=') zoom=Math.min(2.4,zoom*1.2); else if(k==='-'||k==='_') zoom=Math.max(0.6,zoom/1.2); else if(k==='0') { reset(); }
   else if(k==='e'||k==='E'||k==='у'||k==='У') setExplode(exT?0:1); else if(k==='c'||k==='C'||k==='с'||k==='С') btn('cut').click();
   else if(k==='Escape') select(null); else if(/^[1-9]$/.test(k)&&ids[+k-1]) select(ids[+k-1]); else used=false;
-  if(used){ e.preventDefault(); ask(); } });
+  if(used){ e.preventDefault(); if(/^Arrow|^[+=_-]$/.test(k)) moved(); ask(); } });
 // first view: the model settles into place once (500 ms ease-out), skipped under reduced motion
 if(REDUCED){ render(); } else { const y1=yaw, y0=yaw-0.7, t0=performance.now();
   (function step(now){ if(R.isConnected===false) return; const k=Math.min(1,Math.max(0,now-t0)/500); yaw=y0+(y1-y0)*out(k); render(); if(k!==1) requestAnimationFrame(step); })(t0); }
