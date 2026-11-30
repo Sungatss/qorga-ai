@@ -362,13 +362,25 @@ a.q-qrow:focus-visible {{ outline:2px solid var(--q-accent-t); outline-offset:-2
   .q-flow {{ grid-template-columns:1fr 1fr; }} .q-flow li + li {{ padding-left:0; }} .q-flow li + li::before {{ display:none; }}
   .q-flow li {{ padding:var(--s-4) var(--s-4) var(--s-4) 0; border-top:1px solid var(--q-hair); }}
   .q-cal .c {{ min-height:2.9rem; padding:4px 5px; }}
-  /* three short labels + the menu: they wrap, so every item stays visible (no hidden scroll row) */
-  .st-key-q_nav {{ flex-wrap:wrap !important; row-gap:4px; }}
+  /* three short labels + the menu fit one row on phones; the row wraps only when needed (large mode, or a long
+     open "More" page name), so no item is ever clipped */
+  .st-key-q_nav {{ flex-wrap:wrap !important; row-gap:4px; width:100% !important; justify-content:space-between; gap:2px !important; }}
+  .st-key-q_nav [data-testid="stPageLink"] a, .st-key-q_more button {{ padding:.4rem .5rem !important; min-height:40px; }}
+  .st-key-q_nav [data-testid="stPageLink"] a > span:has([data-testid="stIconMaterial"]) {{ display:none; }}  /* hidden icon kept 24 px */
+  .st-key-q_nav [data-testid="stPageLink"] a :is(p, span), .st-key-q_more button p {{ font-size:{'1.05rem' if large else '.875rem'} !important; }}
+  /* first screen on phones: tighter rhythm; the primary action sits right under the risk (facts follow it) */
+  .block-container, [data-testid="stMainBlockContainer"] {{ padding-top:.6rem; }}
+  .q-source {{ font-size:var(--t-meta); margin:0; }}
+  .q-statement {{ font-size:{'2rem' if large else '1.6rem'}; line-height:1.1; }}
+  .q-metric {{ margin-top:var(--s-3); gap:var(--s-4); }} .q-metric .big {{ font-size:{'4rem' if large else '3.25rem'}; }}
+  .q-facts {{ margin-top:var(--s-4); }}
+  .q-desk {{ display:none; }}
   .st-key-q_nav > * {{ flex:none !important; }}
   .st-key-q_nav [data-testid="stPageLink"] [data-testid="stIconMaterial"] {{ display:none; }}
   .st-key-q_nav [data-testid="stPageLink"] a {{ padding:.5rem .7rem; }}
   .st-key-q_nav {{ width:100% !important; }}
 }}
+@media (min-width: 761px) {{ [data-testid="stElementContainer"]:has(.q-mob) {{ display:none !important; }} }}
 @media (prefers-reduced-motion: reduce) {{ [data-testid^="stBaseButton-"]:not(:disabled):active {{ transform:none; }} }}
 @media (forced-colors: active) {{ .q-card, .q-plate, .q-callout {{ border:1px solid CanvasText !important; }} }}
 </style>""")
