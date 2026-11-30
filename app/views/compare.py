@@ -79,7 +79,7 @@ if la is not None and lb is not None:
     lines.append(tr("cmp.sum_load", lang, w=pol["window_days"], a=a, b=b, la=f"{la:.0f}", lb=f"{lb:.0f}"))
 st.html('<div style="height:1rem"></div>')
 with st.container(border=True, key="cmp_summary"):
-    st.html(f'<div class="q-section">{tr("cmp.sum_title", lang)}</div>'
+    st.html(f'<div class="q-section" data-ic="compare_arrows">{tr("cmp.sum_title", lang)}</div>'
             f'<ul class="q-sum">{"".join(f"<li>{x}</li>" for x in lines)}</ul>'
             f'<div class="q-caption">{tr("cmp.sum_note", lang)}</div>')
 
@@ -101,12 +101,12 @@ with c1:
             (same_shop, tr("cmp.chk_shop", lang, a=day.workshop[a].replace("Workshop_", ""), b=day.workshop[b].replace("Workshop_", ""))),
             (long_hist, tr("cmp.chk_hist", lang, a=target["hist_days"], b=peer["hist_days"])),
         ]
-        st.html(f'<div class="q-section">{tr("cmp.same_title", lang)}</div>'
+        st.html(f'<div class="q-section" data-ic="sensors">{tr("cmp.same_title", lang)}</div>'
                 + "".join(f'<div class="q-check"><span class="{"ok" if ok else "no"}" aria-hidden="true">{"✓" if ok else "≠"}</span>'
                           f'<span>{txt}</span></div>' for ok, txt in checks))
 with c2:
     with st.container(border=True):
-        st.html(f'<div class="q-section">{tr("cmp.risk_title", lang)}</div><div class="q-section-sub"></div>')
+        st.html(f'<div class="q-section" data-ic="show_chart">{tr("cmp.risk_title", lang)}</div><div class="q-section-sub"></div>')
         upto = ctx.upto()
         ra = upto[upto.asset_id == a].sort_values("date").tail(30).set_index("date").risk_7d
         rb = upto[upto.asset_id == b].sort_values("date").tail(30).set_index("date").risk_7d
@@ -134,7 +134,7 @@ with st.container(border=True):
                      "a": ta["change_pct"], "b": tb["change_pct"],
                      "_k": max(abs(ta["change_pct"] or 0), abs(tb["change_pct"] or 0))})
     rows.sort(key=lambda r: -r["_k"])
-    st.html(f'<div class="q-section">{tr("cmp.sens_title", lang)}</div>'
+    st.html(f'<div class="q-section" data-ic="show_chart">{tr("cmp.sens_title", lang)}</div>'
             f'<div class="q-section-sub">{tr("cmp.sens_sub", lang)}</div>'
             + ui.pair_rows(rows, a, b, lang)
             + f'<div class="q-caption">{tr("cmp.note", lang)}</div>')

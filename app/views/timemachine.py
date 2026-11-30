@@ -75,7 +75,7 @@ else:
 
 # ================================================================ essential: the estimate on the replay day
 with st.container(border=True):
-    st.html(f'<div class="q-section">{tr("tm.when", lang, d=f"{r.date:%d.%m.%Y}", i=i + 1, n=n)}</div>'
+    st.html(f'<div class="q-section" data-ic="speed">{tr("tm.when", lang, d=f"{r.date:%d.%m.%Y}", i=i + 1, n=n)}</div>'
             f'<div class="q-replay"><div class="q-metric" style="margin-top:0"><div class="big">{fmt_risk(r.risk_7d)}</div>'
             f'<div class="side">{ui.tag(r.status, lang)}<div class="cap">{tr("tm.risk_label", lang)}</div>'
             f'<div class="cap">{delta}</div></div></div>'
@@ -106,7 +106,7 @@ st.html('<div style="height:1.5rem"></div>')
 c1, c2 = st.columns([7, 5], gap="large")
 with c1:
     with st.container(border=True):
-        st.html(f'<div class="q-section">{tr("tm.seen", lang, d=f"{r.date:%d.%m.%Y}")}</div>'
+        st.html(f'<div class="q-section" data-ic="sensors">{tr("tm.seen", lang, d=f"{r.date:%d.%m.%Y}")}</div>'
                 f'<div class="q-section-sub">{tr("as.flow.caveat", lang)}</div>'
                 + (ui.deviation_rows(ev, lang) if ev else ui.callout_html(tr("tm.region_none", lang))))
 with c2:
@@ -115,10 +115,10 @@ with c2:
         part = islands.SIGNAL_PART[r.asset_type].get(top["signal"]) if top else None
         body = (tr("tm.region", lang, p=f"<b>{i18n.part(part, lang)}</b>") + f'<div class="q-caption">{ui.short_why(ev, lang)}</div>'
                 if part else tr("tm.region_none", lang))
-        st.html(f'<div class="q-section">{tr("tm.region_title", lang)}</div><div class="q-lede">{body}</div>')
+        st.html(f'<div class="q-section" data-ic="fact_check">{tr("tm.region_title", lang)}</div><div class="q-lede">{body}</div>')
 
 # ================================================================ separate: the historical outcome, explicit reveal only
-st.html(f'<div class="q-gap" style="height:var(--s-8)"></div><div class="q-subhead">{tr("tm.out_title", lang)}</div>'
+st.html(f'<div class="q-gap" style="height:var(--s-8)"></div><div class="q-subhead" data-ic="visibility">{tr("tm.out_title", lang)}</div>'
         f'<div class="q-section-sub">{tr("tm.out_hint", lang)}</div>')
 at_end = i == n - 1
 if st.button(tr("tm.reveal", lang), icon=":material/visibility:", key=f"tm_rev_btn_{c}", disabled=not at_end,

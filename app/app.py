@@ -47,7 +47,15 @@ if "_qp_done" not in st.session_state:
     if qp.get("day"):
         st.session_state._qp_day = qp["day"]
     st.session_state._qp_replay = {k: qp[k] for k in ("replay_case", "replay_step") if k in qp}
+    st.session_state._go_done = qp.get("go")  # a loaded/shared URL is read via "asset"; "go" acts only on in-app clicks
     st.session_state._qp_done = True
+# an in-app row link (islands.row_links: st.page_link with go=<asset>~<n>) names the asset to open (QA-13). Only "go"
+# is adopted, once per token (n changes on every overview render): other page links carry the asset known when they
+# were drawn, which a page may have changed since. "go" stays in the URL so the rewrite below adds no history entry.
+_go = st.query_params.get("go")
+if _go and _go != st.session_state.get("_go_done"):
+    st.session_state._go_done = _go
+    st.session_state.sel_asset = _go.split("~")[0].strip().upper()
 # widget-bound view state: put the kept copies back before any widget exists (qorga.state)
 state.restore("src", "lang", "big", *(f"day_{k}" for k in avail))
 if not state.has("lang"):
@@ -147,7 +155,8 @@ with st.container(horizontal=True, gap="small", vertical_alignment="center", key
                   f'{tr("ctl.to_" + other, lang)}</a>', width="content")
 
 # the address bar always describes the current view (reload / share = same view)
-st.query_params.from_dict({**params, **({"cal": st.session_state.cal_pick} if st.session_state.get("cal_pick") else {})})
+st.query_params.from_dict({**params, **({"cal": st.session_state.cal_pick} if st.session_state.get("cal_pick") else {}),
+                           **({"go": _go} if _go else {})})
 st.session_state.ctx = ctx
 if st.session_state.get("_notice"):
     k, v = st.session_state.pop("_notice")

@@ -1,4 +1,4 @@
-# QORGA AI — Premium White + dark theme (branch ui/white-prototype).
+# QORGA AI — Premium White + Deep Black dark theme.
 # Tokens mirror app/qorga/theme.py; all ratios measured (docs/FRONTEND.md).
 
 [client]
@@ -24,12 +24,12 @@ linkUnderline = false
 
 # Premium White (default). Selected with ?embed_options=light_theme by the app (app/app.py, qorga.ui.href).
 [theme.light]
-primaryColor = "#00718c"           # white text 5.61:1
+primaryColor = "#2e4840"           # action grey-green, white text 9.9:1 (VE-01)
 backgroundColor = "#ffffff"
 secondaryBackgroundColor = "#f5f7f8"
 textColor = "#121a24"              # 17.5:1
 borderColor = "#8a94a6"            # input boundary 3.06:1 on white
-linkColor = "#00718c"
+linkColor = "#2e5a4b"              # action text 7.8:1
 codeBackgroundColor = "#f5f7f8"
 dataframeHeaderBackgroundColor = "#f5f7f8"
 dataframeBorderColor = "#e4e7eb"
@@ -39,14 +39,14 @@ blueColor = "#00718c"
 grayColor = "#5a6472"
 chartCategoricalColors = ["#0086a3", "#6a4ce2"]
 
-# Designed dark theme (not an inversion): graphite surfaces, same risk semantics, re-measured contrasts.
+# Deep black dark (production palette, kept in the VE-01 release): same risk semantics, measured contrasts.
 [theme.dark]
-primaryColor = "#15788c"           # white text 5.1:1
+primaryColor = "#668679"           # action grey-green for widgets (toggle, slider, tab underline) 4.6:1 on #111418; buttons use #405a51 via CSS
 backgroundColor = "#08090b"        # deep black canvas
 secondaryBackgroundColor = "#171b20"
 textColor = "#f8fafc"              # 19.0:1
 borderColor = "#5f6a75"            # input boundary 3.35:1 on #111418
-linkColor = "#5fcfe2"              # 10.9:1
+linkColor = "#9fcbb8"              # action text 10.3:1
 codeBackgroundColor = "#171b20"
 dataframeHeaderBackgroundColor = "#171b20"
 dataframeBorderColor = "#252b31"
