@@ -22,6 +22,25 @@ for p in (ROOT / "src", ROOT / "app"):
 
 import streamlit as st  # noqa: E402
 
+
+def _code_stamp() -> tuple:
+    """(path, mtime, size) of every qorga source file: changes when a deploy pulls new UI code."""
+    return tuple(sorted((str(f), f.stat().st_mtime_ns, f.stat().st_size) for f in (ROOT / "app" / "qorga").glob("*.py")))
+
+
+# Hot redeploy guard: Community Cloud pulls a new release into the RUNNING server, and Streamlit re-executes this
+# script but keeps the already-imported qorga modules (old strings, old functions) -> new code against old modules
+# (UX-14 release: KeyError 'nav.privacy' until the process restarted). When the UI source files changed since they
+# were imported, drop those modules and the caches built from them so this run imports the new release. Only the UI
+# package: pm (models, features, texts) is not touched by UI releases and keeps its imported state.
+_stamp = _code_stamp()
+if getattr(sys, "_qorga_code_stamp", None) != _stamp:   # missing = loaded by an older release (or a fresh process: no-op)
+    for _name in [n for n in sys.modules if n == "qorga" or n.startswith("qorga.")]:
+        del sys.modules[_name]
+    st.cache_data.clear()
+    st.cache_resource.clear()
+sys._qorga_code_stamp = _stamp
+
 from qorga import brand, islands, state, theme, ui  # noqa: E402
 from qorga.data import Ctx, available_sources, load_source  # noqa: E402
 from qorga.i18n import LANG_LABEL, LANGS, tr  # noqa: E402
