@@ -90,6 +90,66 @@ def theme_guard(want: str) -> None:
     _island('<span hidden></span>', GUARD_JS, {"want": want})
 
 
+# ------------------------------------------------------------------------------------- sidebar drawer (UX-14)
+DRAWER_JS = r"""
+if (innerWidth > 1023) return;   // drawer widths only (theme.py overlays the sidebar below 1024 px); desktop keeps its state
+const sb = document.querySelector('[data-testid="stSidebar"]');
+if (!sb || sb.getBoundingClientRect().width < 200) return;
+const btn = document.querySelector('[data-testid="stSidebarCollapseButton"] button');
+if (btn) btn.click();
+"""
+
+
+def close_drawer_on_arrival(page_token: str) -> None:
+    """Sidebar layout on phones and tablets (<1024 px): the drawer covers the page, and Streamlit keeps it open after a link (and remembers
+    it across loads). Close it once on arrival at each page (`page_token` changes per page entry, so a drawer the user
+    opens on this page stays open on its reruns)."""
+    _island('<span hidden></span>', DRAWER_JS, {"page": page_token})
+
+
+SIDE_LABELS_JS = r"""
+// Streamlit's own sidebar buttons carry English names only: give them the page language, same as their visible label
+const set = () => {
+  const e = document.querySelector('[data-testid="stExpandSidebarButton"]');
+  if (e && e.getAttribute('aria-label') !== D.open) { e.setAttribute('aria-label', D.open); e.title = D.open; }
+  const c = document.querySelector('[data-testid="stSidebarCollapseButton"] button');
+  if (c && c.getAttribute('aria-label') !== D.close) { c.setAttribute('aria-label', D.close); c.title = D.close; }
+};
+// keyboard: the pressed button disappears when the column opens / closes -> hand focus to the other button (no lost focus)
+if (!window.__qSideFocus) {
+  window.__qSideFocus = 1;
+  document.addEventListener('click', e => {
+    const t = e.target.closest && e.target.closest('[data-testid="stSidebarCollapseButton"] button, [data-testid="stExpandSidebarButton"]');
+    if (!t) return;
+    window.__qSideWant = t.matches('[data-testid="stExpandSidebarButton"]') ? 'collapse' : 'expand';
+    setTimeout(() => { window.__qSideWant = null; }, 2000);
+  }, true);
+}
+const hand = () => {
+  const w = window.__qSideWant; if (!w) return;
+  const t = w === 'expand' ? document.querySelector('[data-testid="stExpandSidebarButton"]')
+                           : document.querySelector('[data-testid="stSidebar"][data-collapsed="false"] [data-testid="stSidebarCollapseButton"] button');
+  if (t) { window.__qSideWant = null; t.focus({preventScroll: true}); }
+};
+const inert = () => {   // a closed column must not keep tab stops / screen-reader content (it is only slid off screen)
+  const sb = document.querySelector('[data-testid="stSidebar"]'); if (!sb) return;
+  const closed = sb.getAttribute('data-collapsed') === 'true'; if (sb.inert !== closed) sb.inert = closed;
+};
+const step = () => { set(); inert(); hand(); };
+step();
+if (window.__qSideObs) window.__qSideObs.disconnect();
+window.__qSideObs = new MutationObserver(step);   // the buttons are re-created when the sidebar opens / closes
+window.__qSideObs.observe(document.body, {childList: true, subtree: true, attributes: true, attributeFilter: ['data-collapsed']});
+"""
+
+
+def sidebar_labels(open_label: str, close_label: str) -> None:
+    """UX-14.1: translated accessible names for Streamlit's sidebar expand / collapse buttons. The expand button also
+    shows `open_label` as visible text (theme.py), so its accessible name equals its visible label. UX-14.2: after either
+    button is pressed, focus moves to the other one (Streamlit removes the pressed button, which dropped focus to <body>)."""
+    _island('<span hidden></span>', SIDE_LABELS_JS, {"open": open_label, "close": close_label})
+
+
 # ------------------------------------------------------------------------------------- in-app row links
 ROWLINK_JS = r"""
 if(window.__qRowLinks) return; window.__qRowLinks=1;

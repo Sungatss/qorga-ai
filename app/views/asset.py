@@ -36,6 +36,8 @@ with top[1]:
         pick = st.selectbox(tr("as.pick", lang), ids, index=ids.index(st.session_state.sel_asset), width=360,
                             format_func=lambda a: f"{a}, {i18n.atype(byid.asset_type[a], lang)}, {fmt_risk(float(byid.risk_7d[a]))}",
                             help=tr("as.pick_help", lang))
+if pick != st.session_state.sel_asset:
+    st.session_state._sel_auto = None   # the user picked another asset: it stays selected across date changes
 st.session_state.sel_asset = pick
 st.query_params["asset"] = pick
 row = day[day.asset_id == pick].iloc[0]
@@ -73,7 +75,9 @@ with left:
             f'<div class="q-metric"><div class="big">{fmt_risk(row.risk_7d)}</div><div class="side">{ui.tag(band, lang)}'
             f'<div class="cap">{tr("risk7", lang)}</div>'
             f'<div class="cap">{tr("rank", lang, r=f"<b>{int(row.rank_in_date)}</b>", n=len(day), d=f"{ctx.day:%d.%m.%Y}")}</div></div></div>'
-            + (f'<div class="q-caption" style="margin-top:.9rem">{note[0].upper() + note[1:]}.</div>' if note else "")
+            # UX-14: the short disclaimer shares the validation-note line (full column width: no extra line, checklist stays
+            # on the first screen); without a band rate it stands alone
+            + f'<div class="q-caption q-disc" style="margin-top:.6rem">{(note[0].upper() + note[1:] + ". ") if note else ""}{tr("risk.disc", lang)}</div>'
             + (f'<div class="q-caption">{tr("low.noguarantee", lang)}</div>' if band == "low" else "")
             + f'<div class="q-facts"><div class="q-fact"><div class="l">{tr("if_failure", lang)}</div>'
             f'<div class="v">{i18n.fault_for(row.fault_type, row.asset_type, lang)}</div></div>'
