@@ -18,6 +18,13 @@ DECIMALS = {"°C": 1, "%": 0, "мм/с": 2, "А": 1, "бар": 2, "м³/ч": 3}
 ICONS = {"high": "▲", "medium": "◆", "low": "○"}
 
 
+def safe_param(v, n: int = 40) -> str:
+    """A value taken from the URL, for display inside HTML: escaped and length-capped. VE-05: notices echoed the
+    raw ?asset= / ?day= text, so a crafted link could place its own markup (e.g. a link) inside a QORGA warning."""
+    v = str(v).strip()
+    return escape(v if len(v) <= n else v[:n] + "…")
+
+
 def shop(w: str, lang: str = "ru") -> str:
     return i18n.shop(w, lang)
 
@@ -106,6 +113,16 @@ def queue_row(rank: int, row, ev: list[dict], lang: str, selected: bool = False,
 
 
 # ------------------------------------------------------------------------------------------ evidence
+DEV_SCALE = 200  # deviation bars span +-200 % of the asset's own norm
+
+
+def _cap_mark(chg: float) -> str:
+    """VE-05: a bar beyond the +-200 % scale ends in a chevron, so +1807 % no longer looks equal to +250 %
+    (the exact value is always printed next to the bar)."""
+    if abs(chg) <= DEV_SCALE:
+        return ""
+    return f'<b class="cap {"r" if chg > 0 else "l"}"></b>'
+
 def deviation_rows(ev: list[dict], lang: str = "ru") -> str:
     """Reading vs the asset's own norm as a centred bar (left = below norm, right = above; capped at ±200%)."""
     rows = []
@@ -117,7 +134,7 @@ def deviation_rows(ev: list[dict], lang: str = "ru") -> str:
             w = min(abs(chg), 200) / 200 * 50
             left = 50 if chg >= 0 else 50 - w
             bar = (f'<div class="bar" aria-hidden="true"><i style="left:{left:.1f}%;width:{max(w, .6):.1f}%"></i>'
-                   '<span class="mid"></span></div>')
+                   + _cap_mark(chg) + '<span class="mid"></span></div>')
             val = f'{chg:+.0f}%<small>{escape(tr("to_norm", lang))}</small>'
         else:
             bar = '<div class="bar" aria-hidden="true"><span class="mid"></span></div>'
@@ -136,6 +153,8 @@ def deviation_rows(ev: list[dict], lang: str = "ru") -> str:
         stale = f'<span class="{cls}">{escape(i18n.reading_freshness(e.get("age_days"), lang))}</span>'
         rows.append(f'<div class="q-dev"><div class="nm">{escape(name)}<small>{escape(sub)}</small>{stale}</div>'
                     f'{bar}<div class="v">{val}</div></div>')
+    if any(abs(e["change_pct"]) > DEV_SCALE for e in ev if e.get("change_pct") is not None and e["change_pct"] == e["change_pct"]):
+        rows.append(f'<div class="q-caption">{escape(tr("dev.cap_note", lang))}</div>')
     return "".join(rows)
 
 
@@ -203,12 +222,14 @@ def pair_rows(rows: list[dict], a: str, b: str, lang: str) -> str:
                 w = min(abs(chg), 200) / 200 * 50
                 left = 50 if chg >= 0 else 50 - w
                 bar = (f'<div class="bar" aria-hidden="true"><i style="left:{left:.1f}%;width:{max(w, .6):.1f}%;'
-                       f'background:{color}"></i><span class="mid"></span></div>')
+                       f'background:{color}"></i>{_cap_mark(chg)}<span class="mid"></span></div>')
                 val = f"{chg:+.0f}%"
             lines.append(f'<div class="r"><span><span class="q-swatch" style="background:{color}"></span><b>{escape(who)}</b></span>'
                          f'{bar}<span class="val">{val}</span></div>')
         out.append(f'<div class="q-pair"><div class="nm">{escape(r["name"])}<small>{escape(r["sub"])}</small></div>'
                    f'<div class="rows">{"".join(lines)}</div></div>')
+    if any(r[k] is not None and abs(r[k]) > DEV_SCALE for r in rows for k in ("a", "b")):
+        out.append(f'<div class="q-caption">{escape(tr("dev.cap_note", lang))}</div>')
     return "".join(out)
 
 

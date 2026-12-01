@@ -96,6 +96,16 @@ def _bundle_live(src_dir: str) -> tuple[pd.DataFrame, pd.DataFrame]:
     return pd.read_parquet(d / "live_evidence.parquet"), pd.read_parquet(d / "live_drivers.parquet")
 
 
+@st.cache_resource(show_spinner=False)
+def _bundle_live_index(src_dir: str):
+    """VE-04: the bundle's precomputed live evidence indexed by row_id once (was: a copy of the whole table per
+    lookup via cache_data, then two full scans)."""
+    ev, dr = _bundle_live(src_dir)
+    ev, dr = ev.sort_values(["row_id", "rank"]), dr.sort_values(["row_id", "rank"])
+    return ({k: g.to_dict("records") for k, g in ev.groupby("row_id", sort=False)},
+            {k: g.family.tolist() for k, g in dr.groupby("row_id", sort=False)})
+
+
 def available_sources() -> list[str]:
     return [k for k in SOURCES if load_source(k) is not None]
 
@@ -152,12 +162,22 @@ def _window(_ctx: Ctx, src: str, model_dir: str, built_at: str, asset: str, last
 def evidence_for(ctx: Ctx, row: pd.Series) -> tuple[list[dict], list[str], bool]:
     """(evidence records, driver families, stored?) for one scored row. Stored records exist for the
     daily top-20; otherwise they are computed live with the same pm.explain functions."""
-    ev = ctx.data["evidence"]
-    dr = ctx.data["drivers"]
-    if row.row_id in set(ev.row_id):
-        return (ev[ev.row_id == row.row_id].sort_values("rank").to_dict("records"),
-                dr[dr.row_id == row.row_id].sort_values("rank").family.tolist(), True)
+    m = ctx.data["manifest"]
+    ev, dr = _stored_index(ctx, ctx.src, m["model"], str(m.get("built_at", "")))
+    rid = row.row_id
+    if rid in ev:  # VE-04: indexed once per source build (was: a set of every stored row + two scans per call)
+        return [dict(r) for r in ev[rid]], list(dr.get(rid, [])), True
     return (*live_evidence(ctx, row), False)
+
+
+@st.cache_resource(show_spinner=False, max_entries=8)
+def _stored_index(_ctx: Ctx, src: str, model_dir: str, built_at: str):
+    """row_id -> stored evidence records (rank order) and driver families, for one source build. Read-only:
+    callers get copies (evidence_for), so the shared index is never mutated."""
+    ev = _ctx.data["evidence"].sort_values(["row_id", "rank"])
+    dr = _ctx.data["drivers"].sort_values(["row_id", "rank"])
+    return ({k: g.to_dict("records") for k, g in ev.groupby("row_id", sort=False)},
+            {k: g.family.tolist() for k, g in dr.groupby("row_id", sort=False)})
 
 
 def live_evidence(ctx: Ctx, row: pd.Series) -> tuple[list[dict], list[str]]:
@@ -173,10 +193,8 @@ def _live(_ctx: Ctx, _row: pd.Series, src: str, model_dir: str, built_at: str, r
 
 def _live_uncached(ctx: Ctx, row: pd.Series) -> tuple[list[dict], list[str]]:
     if BUNDLE:  # precomputed with this same function for every row (src/export_space_bundle.py)
-        ev, dr = _bundle_live(str(SOURCES[ctx.src]["dir"]))
-        e = ev[ev.row_id == row.row_id].sort_values("rank")
-        d = dr[dr.row_id == row.row_id].sort_values("rank")
-        return e.to_dict("records"), d.family.tolist()
+        ev, dr = _bundle_live_index(str(SOURCES[ctx.src]["dir"]))
+        return [dict(r) for r in ev.get(row.row_id, [])], list(dr.get(row.row_id, []))
     from pm.explain import model_drivers
     from pm.features import build_features
     h, sig = asset_window(ctx, row.asset_id, int(row.day))

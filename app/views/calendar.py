@@ -33,9 +33,12 @@ plan = {date.fromisoformat(d["date"]): d["planned_inspection_count"] for d in ca
 pick = st.session_state.get("cal_pick")
 try:
     sel = date.fromisoformat(pick) if pick else ctx.day
-except ValueError:
-    sel = ctx.day
-if sel not in counts:
+except (TypeError, ValueError):
+    sel = None
+if sel not in counts:  # a shared ?cal= outside the calendar: say what is shown instead of substituting silently
+    if pick:
+        ui.callout(tr("ctl.bad_day", lang, d=ui.safe_param(pick), a=f"{min(counts):%d.%m.%Y}", b=f"{max(counts):%d.%m.%Y}"), "warn")
+        st.session_state.pop("cal_pick", None)
     sel = ctx.day
 
 # ================================================================ essential: the plan for the day

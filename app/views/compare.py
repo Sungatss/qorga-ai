@@ -27,7 +27,7 @@ asked = st.session_state.get("sel_asset")
 if asked not in ids:
     st.session_state.sel_asset = ids[0]
     if asked:
-        ui.callout(tr("as.missing", lang, id=asked, s=tr(f"src.{ctx.src}", lang), d=f"{ctx.day:%d.%m.%Y}", top=ids[0]), "warn")
+        ui.callout(tr("as.missing", lang, id=ui.safe_param(asked), s=tr(f"src.{ctx.src}", lang), d=f"{ctx.day:%d.%m.%Y}", top=ids[0]), "warn")
 head = st.columns([3, 2], vertical_alignment="bottom")
 with head[1]:
     a = st.selectbox(tr("cmp.asset", lang), ids, index=ids.index(st.session_state.sel_asset),

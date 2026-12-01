@@ -21,7 +21,7 @@ ui.source_banner(ctx)
 if asked not in ids:  # a link or a source switch named an asset that this source/date does not contain: say so
     st.session_state.sel_asset = ids[0]
     if asked:
-        ui.callout(tr("as.missing", lang, id=asked, s=tr(f"src.{ctx.src}", lang), d=f"{ctx.day:%d.%m.%Y}", top=ids[0]), "warn")
+        ui.callout(tr("as.missing", lang, id=ui.safe_param(asked), s=tr(f"src.{ctx.src}", lang), d=f"{ctx.day:%d.%m.%Y}", top=ids[0]), "warn")
 byid = day.set_index("asset_id")
 back = {"explorer": "views/explorer.py", "calendar": "views/calendar.py", "compare": "views/compare.py"}.get(
     st.session_state.get("_came_from"), "views/overview.py")
