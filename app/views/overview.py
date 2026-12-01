@@ -48,7 +48,7 @@ with left:
             f'<div class="q-metric"><div class="big">{fmt_risk(focus.risk_7d)}</div><div class="side">'
             f'{ui.tag(focus.status, lang)}<div class="cap">{who}: <b>{focus.asset_id}</b>, '
             f'{i18n.atype(focus.asset_type, lang)}, {ui.shop(focus.workshop, lang)}</div>'
-            f'<div class="cap">{tr("risk7", lang)}</div></div></div>')
+            f'<div class="cap">{tr("risk7", lang)}</div>{ui.risk_disclaimer(lang)}</div></div>')
     facts = (f'<div class="q-facts"><div class="q-fact"><div class="l">{tr("if_failure", lang)}</div>'
              f'<div class="v">{i18n.fault_for(focus.fault_type, focus.asset_type, lang)}</div></div>'
              f'<div class="q-fact"><div class="l">{tr("main_dev", lang)}</div><div class="v">{ui.short_why(ev_focus, lang)}</div></div>'
@@ -65,7 +65,7 @@ with left:
     with st.container(horizontal=True, gap="small"):
         if st.button(tr("open_card", lang, id=focus.asset_id), type="primary", icon=":material/arrow_forward:",
                      key=f"hero_open_{focus.asset_id}"):
-            st.session_state.sel_asset = focus.asset_id
+            st.session_state.sel_asset, st.session_state._sel_auto = focus.asset_id, None
             st.switch_page("views/asset.py", query_params={**ui.state_params(ctx), "asset": focus.asset_id})
         if st.button(tr("plan", lang), type="secondary", icon=":material/event_available:", key="hero_plan"):
             st.switch_page("views/calendar.py", query_params=ui.state_params(ctx))
