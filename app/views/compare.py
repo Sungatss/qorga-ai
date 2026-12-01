@@ -32,8 +32,6 @@ head = st.columns([3, 2], vertical_alignment="bottom")
 with head[1]:
     a = st.selectbox(tr("cmp.asset", lang), ids, index=ids.index(st.session_state.sel_asset),
                      format_func=lambda x: f"{x}, {i18n.atype(day.asset_type[x], lang)}, {fmt_risk(day.risk_7d[x])}")
-if a != st.session_state.sel_asset:
-    st.session_state._sel_auto = None
 st.session_state.sel_asset = a
 res = _comparison(ctx.src, ctx.day, a, ctx.data["manifest"]["model"], ctx.data["manifest"]["built_at"])
 pol = res["policy"]
@@ -44,7 +42,7 @@ with head[0]:
 peers = res["peers"]
 if not peers:
     ui.callout(tr("cmp.none", lang, id=a))
-    raise ui.PageEnd  # explained empty state; the footer still follows (app.py)
+    st.stop()
 by_peer = {p["asset_id"]: p for p in peers}
 b = st.selectbox(tr("cmp.peer", lang), list(by_peer), key=f"cmp_peer_{a}_{ctx.day}",
                  format_func=lambda x: tr("cmp.peer_fmt", lang, id=x, risk=fmt_risk(by_peer[x]["risk_7d"]),

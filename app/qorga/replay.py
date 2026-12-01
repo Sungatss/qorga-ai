@@ -55,7 +55,6 @@ def resolve_snapshot(scored: pd.DataFrame, state) -> ReplaySnapshot | None:
     state.setdefault(f"tm_reveal_{c}", False)
     state["src"] = "backtest"
     state["sel_asset"] = str(rows.iloc[i].asset_id)
-    state["_sel_auto"] = None
     state["day_backtest"] = rows.iloc[i].date.date()
     result = ReplaySnapshot(cases, c, rows, i)
     state["_replay_position"] = result.params

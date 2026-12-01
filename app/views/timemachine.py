@@ -28,7 +28,7 @@ with st.expander(tr("tm.lead_more", lang), icon=":material/help:"):
     st.markdown(tr("tm.lead2", lang))
 if snapshot is None:
     ui.callout(tr("tm.nodata", lang), "warn")
-    raise ui.PageEnd  # explained empty state; the footer still follows (app.py)
+    st.stop()
 
 bt = ctx.scored
 cases = snapshot.cases
@@ -77,7 +77,7 @@ else:
 with st.container(border=True):
     st.html(f'<div class="q-section" data-ic="speed">{tr("tm.when", lang, d=f"{r.date:%d.%m.%Y}", i=i + 1, n=n)}</div>'
             f'<div class="q-replay"><div class="q-metric" style="margin-top:0"><div class="big">{fmt_risk(r.risk_7d)}</div>'
-            f'<div class="side">{ui.tag(r.status, lang)}<div class="cap">{tr("tm.risk_label", lang)}</div>{ui.risk_disclaimer(lang)}'
+            f'<div class="side">{ui.tag(r.status, lang)}<div class="cap">{tr("tm.risk_label", lang)}</div>'
             f'<div class="cap">{delta}</div></div></div>'
             f'<div class="q-facts" style="margin-top:var(--s-4)"><div class="q-fact"><div class="l">{tr("tm.fault_cat", lang)}</div>'
             f'<div class="v">{i18n.fault_for(r.fault_type, r.asset_type, lang)}</div></div>'

@@ -218,103 +218,6 @@ div:has(> [data-testid="stElementContainer"] [data-testid="stPageLink"]):focus-v
 .st-key-q_topbar .st-key-q_display button {{ min-height:var(--h-ctl) !important; padding:0 1.1rem !important; }}
 .st-key-q_topbar .st-key-q_display button :is(p, span) {{ font-size:var(--hdr-ctl) !important; }}
 
-/* ---------- UX-14: logo, Control Panel, sidebar layout, footer, risk disclaimer ---------- */
-.q-logo {{ display:inline-flex; align-items:center; gap:.6rem; color:var(--q-ink); text-decoration:none !important; }}
-.q-logo-mark {{ height:calc(var(--hdr-brand) * 1.55); width:auto; display:block; flex:none; }}
-.q-wordmark {{ font-weight:600; font-size:var(--hdr-brand); letter-spacing:.14em; line-height:1; color:var(--q-ink); }}
-.q-field {{ font-size:var(--t-small); color:var(--q-ink2); margin:.35rem 0 .3rem; }}
-.q-themesw {{ display:flex; gap:6px; flex-wrap:wrap; }}
-.q-chip {{ display:inline-flex; align-items:center; gap:.45rem; min-height:calc(var(--h-nav) - 4px); padding:0 1rem; border-radius:999px;
-  font-size:var(--t-nav); font-weight:500; white-space:nowrap; border:1px solid var(--q-sel-edge); background:var(--q-sel-bg); color:var(--q-sel-ink); }}
-.q-chip .ic {{ font-family:"Material Symbols Rounded"; font-size:20px; line-height:1; }}
-.q-disc {{ color:var(--q-ink2) !important; }}
-/* UX-14.2 sidebar (owner test: too narrow, cramped, collapse hard to find). Width 312 px (Large 344) from
-   set_page_config; one 14 px gutter (Streamlit's own 10 px + ours stacked to ~42 px before, leaving a 215 px column);
-   rows 48 px (Large 54), labels 17 px, icons 21 px. Groups: header (logo + framed collapse button, hairline),
-   main, advanced, controls (source, date, Control Panel), footer (legal). The column scrolls on short screens; the
-   collapse button sits in the column's first row (Streamlit's own button, restyled), the expand button is a framed
-   "Menu" pill at top left of the page. --q-ctl-edge = ink3 mixed into the surface: 3.4:1 light, 4.6:1 deep black. */
-:root {{ --q-ctl-edge: color-mix(in srgb, var(--q-ink3) 76%, var(--q-surface)); --q-side-pad: 14px; }}
-[data-testid="stSidebar"] {{ background:var(--q-surface) !important; border-right:1px solid var(--q-hair); color:var(--q-ink); }}
-/* collapsed: Streamlit only slides the column off screen, so its 22 controls stayed in the Tab order (invisible stops before
-   the "Menu" button). Hidden once the 0.3 s slide ends; shown at once when it opens. islands.sidebar_labels also marks
-   the closed column inert (some Streamlit parts set their own visibility, so CSS alone left tab stops behind). */
-[data-testid="stSidebar"][data-collapsed="true"] {{ visibility:hidden; transition:transform .3s, min-width .3s, max-width .3s, visibility 0s linear .3s !important; }}
-[data-testid="stSidebar"][data-collapsed="false"] {{ visibility:visible; }}
-[data-testid="stSidebarContent"] {{ display:flex; flex-direction:column; color:var(--q-ink); padding:0 !important; overscroll-behavior:contain;
-  scrollbar-gutter:auto !important; }}   /* Streamlit reserves "stable both-edges": ~10 px lost on each side */
-/* tablets and phones: a drawer over the page (Streamlit squeezed the page to 456 px at 768 px), closed after a page tap */
-@media (max-width: 1023.98px) {{ [data-testid="stSidebar"] {{ position:fixed !important; top:0; left:0; bottom:0; height:100dvh !important;
-  z-index:999990; box-shadow:{k['tip_shadow']}; }} }}
-[data-testid="stSidebarUserContent"] {{ flex:1 0 auto; display:flex; flex-direction:column; padding:16px var(--q-side-pad) 18px !important; }}
-[data-testid="stSidebarUserContent"] > div {{ flex:1 0 auto; display:flex; flex-direction:column; }}
-[data-testid="stSidebarUserContent"] [data-testid="stVerticalBlock"]:has(> div > .st-key-q_side_bottom),
-[data-testid="stSidebarUserContent"] [data-testid="stVerticalBlock"]:has(> .st-key-q_side_bottom) {{ flex:1 0 auto; gap:0 !important; }}
-[data-testid="stSidebarUserContent"] div:has(> .st-key-q_side_bottom), .st-key-q_side_bottom {{ margin-top:auto; }}
-/* collapse: Streamlit's button (it owns the open/closed state, keyboard and touch), framed and always shown */
-/* pinned: height 0, sticky in the sidebar's scroll box, so the button stays on screen when a short window scrolls the column */
-[data-testid="stSidebarHeader"] {{ position:sticky !important; top:0; z-index:3; height:0 !important; min-height:0 !important; padding:0 !important;
-  margin:0 !important; overflow:visible !important; display:flex !important; justify-content:flex-end; align-items:flex-start !important; }}
-[data-testid="stSidebarCollapseButton"] {{ margin:{'19px' if large else '18px'} var(--q-side-pad) 0 0; }}
-[data-testid="stSidebarHeader"] [data-testid="stLogoSpacer"] {{ display:none !important; }}
-[data-collapsed="false"] :is([data-testid="stSidebarCollapseButton"], [data-testid="stSidebarCollapseButton"] *) {{ visibility:visible !important; opacity:1 !important; }}
-[data-testid="stSidebarCollapseButton"] button {{ width:{'50px' if large else '46px'}; height:{'50px' if large else '46px'}; min-height:0 !important;
-  padding:0 !important; border-radius:12px;
-  border:1px solid var(--q-ctl-edge) !important; background:var(--q-surface) !important; color:var(--q-ink) !important;
-  display:inline-flex; align-items:center; justify-content:center; transition:background-color .15s ease; }}
-@media (hover: hover) {{ :is([data-testid="stSidebarCollapseButton"] button, [data-testid="stExpandSidebarButton"]):hover {{ background:var(--q-mist) !important; }} }}
-:is([data-testid="stSidebarCollapseButton"] button, [data-testid="stExpandSidebarButton"]):active {{ background:var(--q-sunken) !important; }}
-:is([data-testid="stSidebarCollapseButton"], [data-testid="stExpandSidebarButton"]) [data-testid="stIconMaterial"] {{ font-size:0 !important; line-height:0; color:var(--q-ink) !important; }}
-[data-testid="stSidebarCollapseButton"] [data-testid="stIconMaterial"]::before {{ content:"left_panel_close"; font-size:{'24px' if large else '22px'}; line-height:1; }}
-[data-testid="stExpandSidebarButton"] [data-testid="stIconMaterial"]::before {{ content:"left_panel_open"; font-size:{'24px' if large else '22px'}; line-height:1; }}
-[data-testid="stExpandSidebarButton"]::after {{ font-size:max(1rem, var(--t-nav)) !important; font-weight:600 !important; }}
-:is([data-testid="stSidebarCollapseButton"] button, [data-testid="stExpandSidebarButton"]):focus-visible {{ outline:2px solid var(--q-accent-t) !important; outline-offset:2px; }}
-.q-side-brand {{ padding:4px 64px 16px 4px; border-bottom:1px solid var(--q-hair); margin-bottom:4px; min-height:{'70px' if large else '66px'}; display:flex; align-items:center; }}
-.q-side-h {{ font-size:var(--t-meta); font-weight:600; color:var(--q-ink3); margin:20px 14px 6px; letter-spacing:0; }}
-.st-key-q_side {{ gap:2px !important; }}
-.st-key-q_side [data-testid="stPageLink"] a {{ width:100%; min-height:{'54px' if large else '48px'}; padding:0 14px; gap:12px; border-radius:10px; justify-content:flex-start;
-  border:1px solid transparent; }}
-.st-key-q_side [data-testid="stPageLink"] a :is(p, span) {{ font-size:{'1.2rem' if large else '1.0625rem'} !important; font-weight:500; color:var(--q-ink2); }}
-.st-key-q_side [data-testid="stPageLink"] a p {{ white-space:normal !important; overflow:visible !important; text-overflow:clip !important; line-height:1.25; padding:6px 0; }}
-.st-key-q_side [data-testid="stPageLink"] a [data-testid="stMarkdownContainer"] {{ overflow:visible !important; }}
-.st-key-q_side [data-testid="stPageLink"] a > span:has(> [data-testid="stIconMaterial"]) {{ flex:0 0 auto; min-width:{'26px' if large else '24px'}; justify-content:center; }}
-.st-key-q_side [data-testid="stPageLink"] [data-testid="stIconMaterial"] {{ font-size:{'23px' if large else '21px'} !important; width:1.15em; text-align:center; color:var(--q-ink3) !important; }}
-@media (hover: hover) {{ .st-key-q_side [data-testid="stPageLink"] a:hover {{ background:var(--q-mist); }} }}
-.st-key-q_side_bottom {{ padding-top:14px; margin-top:16px; border-top:1px solid var(--q-hair); gap:10px !important; }}
-.st-key-q_side_bottom .q-side-h {{ margin-top:0; }}
-.st-key-q_side_bottom [data-testid="stDateInput"] div {{ border-radius:999px; background-color:var(--q-surface) !important; }}
-.st-key-q_side_bottom [data-testid="stDateInput"] [role="spinbutton"] {{ font-size:var(--t-nav) !important; color:var(--q-ink) !important; }}
-.st-key-q_side_bottom [data-testid="stElementContainer"]:has([data-testid="stButtonGroup"]), .st-key-q_side_bottom [data-testid="stButtonGroup"] {{ width:100% !important; }}
-.st-key-q_side_bottom [data-testid="stButtonGroup"] [role="radiogroup"] {{ display:flex !important; flex-wrap:nowrap !important; width:100% !important; max-width:none !important; }}
-.st-key-q_side_bottom button[data-variant="segmented_control"] {{ min-height:{'50px' if large else '44px'}; flex:1 1 auto; min-width:0; padding:0 .5rem !important; }}
-.st-key-q_side_bottom button[data-variant="segmented_control"] p {{ font-size:var(--t-nav) !important; white-space:nowrap; }}
-.st-key-q_panel_side details {{ background:var(--q-surface) !important; border:1px solid var(--q-ctl-edge) !important; border-radius:12px !important; }}
-.st-key-q_panel_side summary {{ min-height:{'54px' if large else '48px'} !important; padding:0 14px !important; gap:12px; }}
-.st-key-q_panel_side summary p {{ font-size:{'1.2rem' if large else '1.0625rem'} !important; font-weight:500; color:var(--q-ink) !important; white-space:nowrap; }}
-.st-key-q_panel_side summary [data-testid="stIconMaterial"] {{ font-size:{'23px' if large else '21px'} !important; color:var(--q-ink2) !important; }}
-.st-key-q_side_legal {{ flex-wrap:wrap !important; gap:2px 4px !important; margin-top:6px; padding-top:10px; border-top:1px solid var(--q-hair); }}
-.st-key-q_side_legal [data-testid="stPageLink"] a {{ min-height:36px; padding:0 .5rem; }}
-.st-key-q_side_legal [data-testid="stPageLink"] a :is(p, span) {{ font-size:var(--t-meta) !important; color:var(--q-ink2) !important; }}
-@media (prefers-reduced-motion: reduce) {{ [data-testid="stSidebar"], [data-testid="stSidebar"] * {{ transition:none !important; animation:none !important; }} }}
-/* Streamlit tooltips (help icons): the theme's card, not a near-black layer */
-[data-testid="stTooltipContent"], [data-baseweb="tooltip"] [role="tooltip"], [data-baseweb="tooltip"] > div {{ background:var(--q-surface) !important;
-  color:var(--q-ink) !important; border:1px solid var(--q-hair); border-radius:10px !important; box-shadow:var(--shadow-card); }}
-[data-testid="stTooltipContent"] * {{ color:var(--q-ink) !important; }}
-
-/* footer: compact, readable, separated by the same hairline as the header */
-.st-key-q_footer {{ margin-top:var(--s-8); padding-top:var(--s-5); border-top:1px solid var(--q-hair); gap:.4rem !important; }}
-.q-foot-h {{ font-size:var(--t-small); font-weight:600; color:var(--q-ink); margin:0 0 .2rem; }}
-.st-key-q_footer p {{ font-size:var(--t-meta); line-height:1.55; color:var(--q-ink2); margin:0 0 .35rem; max-width:62rem; }}
-.st-key-q_footer p b {{ color:var(--q-ink); font-weight:600; }}
-.q-foot-src .dot {{ width:.55rem; height:.55rem; border-radius:50%; display:inline-block; margin-right:.4rem; background:var(--q-ink2); vertical-align:1px; }}
-.q-foot-src .dot.backtest {{ background:var(--q-ser); box-shadow:0 0 0 1px var(--q-ser-e); }}
-.st-key-q_footlinks {{ flex-wrap:wrap !important; gap:4px 6px !important; }}
-.st-key-q_footlinks [data-testid="stPageLink"] a {{ min-height:40px; padding:0 .7rem; }}
-.st-key-q_footlinks [data-testid="stPageLink"] a :is(p, span) {{ font-size:var(--t-meta) !important; color:var(--q-accent-t) !important; }}
-p.q-foot-small {{ color:var(--q-ink3) !important; }}
-.q-legal code {{ font-size:.92em; background:var(--q-mist); padding:.05rem .3rem; border-radius:6px; }}
-.q-legal ul {{ margin-left:1.2rem; }} .q-legal li {{ color:var(--q-ink2); font-size:var(--t-body); line-height:1.6; margin-bottom:.3rem; }}
-
 /* ---------- buttons: primary / secondary / tertiary ---------- */
 [data-testid^="stBaseButton-"] {{ min-height:var(--h-btn); padding:0 1.35rem !important; font-weight:500 !important; font-size:var(--t-btn) !important;
   transition-property:transform, background-color, border-color; transition-duration:150ms; transition-timing-function:ease-out;
@@ -400,12 +303,12 @@ p.q-foot-small {{ color:var(--q-ink3) !important; }}
 .q-fault .q-na {{ display:block; font-size:var(--t-meta); color:var(--q-ink3); font-weight:400; }}
 
 /* ---------- primary metric ---------- */
-.q-metric {{ display:flex; align-items:flex-end; gap:var(--s-5); flex-wrap:wrap; margin-top:var(--s-5); }}
+.q-metric {{ display:flex; align-items:flex-end; gap:var(--s-5); flex-wrap:wrap; margin-top:var(--s-6); }}
 .q-metric .big {{ font-size:var(--t-metric); line-height:.86; font-weight:250; letter-spacing:-0.05em; font-variant-numeric:tabular-nums; color:var(--q-ink); }}
-.q-metric .side {{ padding-bottom:.55rem; display:flex; flex-direction:column; gap:.45rem; flex:1 1 13rem; min-width:0; }}  /* UX-14: wraps its text, never drops below the number */
+.q-metric .side {{ padding-bottom:.55rem; display:flex; flex-direction:column; gap:.45rem; }}
 .q-metric .cap {{ font-size:var(--t-small); color:var(--q-ink2); line-height:1.35; }}
 .q-metric .cap b {{ color:var(--q-ink); font-weight:600; }}
-.q-facts {{ display:grid; grid-template-columns:repeat(auto-fit, minmax(10rem, 1fr)); gap:var(--s-4) var(--s-6); margin-top:var(--s-5); }}
+.q-facts {{ display:grid; grid-template-columns:repeat(auto-fit, minmax(10rem, 1fr)); gap:var(--s-4) var(--s-6); margin-top:var(--s-6); }}
 .q-fact .l {{ font-size:var(--t-meta); color:var(--q-ink3); }}
 .q-fact .v {{ font-size:var(--t-fact); color:var(--q-ink); margin-top:2px; }}
 
@@ -554,8 +457,8 @@ a.q-qrow:focus-visible {{ outline:2px solid var(--q-accent-t); outline-offset:-2
   .q-facts {{ margin-top:var(--s-4); }}
   /* header on phones (VE-04): brand + display, then the four navigation items in one row (wraps only for a long open
      "More" page name or large mode, never clipped), then source + date; full-width content */
-  :root {{ --w-page:100%; --hdr-pad:12px; --hdr-gap:8px; --h-ctl:{'50px' if large else '44px'}; --hdr-brand:{'1.3rem' if large else '1.15rem'};
-    --hdr-nav:{'1.05rem' if large else '.875rem'}; --hdr-ctl:{'.95rem' if large else '.9375rem'}; --hdr-more-max:20em; }}
+  :root {{ --w-page:100%; --hdr-pad:12px; --hdr-gap:8px; --h-ctl:{'50px' if large else '44px'}; --hdr-brand:{'1.5rem' if large else '1.25rem'};
+    --hdr-nav:{'1.05rem' if large else '.875rem'}; --hdr-ctl:{'1.05rem' if large else '.9375rem'}; --hdr-more-max:20em; }}
   .st-key-q_topbar > div:has(> .st-key-q_ctl), .st-key-q_ctl {{ display:contents !important; }}
   .st-key-q_topbar > [data-testid="stElementContainer"]:first-child {{ order:1; }}
   .st-key-q_display {{ order:2; margin-left:auto; }}
@@ -572,16 +475,9 @@ a.q-qrow:focus-visible {{ outline:2px solid var(--q-accent-t); outline-offset:-2
 /* 761-1600 px: the bar keeps one row on laptops by dropping the page-link icons (labels stay) and tightening the
    group gaps; an open advanced page's name in the menu button is shortened sooner */
 @media (min-width: 761px) and (max-width: 1600px) {{
-  :root {{ --hdr-gap:{'.9rem' if large else '1.25rem'}; --hdr-more-max:{'5em' if large else '4.6em'}; }}
+  :root {{ --hdr-gap:{'1.1rem' if large else '1.75rem'}; --hdr-more-max:{'5em' if large else '6.5em'}; }}
   .st-key-q_topbar [data-testid="stPageLink"] a > span:has([data-testid="stIconMaterial"]) {{ display:none; }}
-  .st-key-q_topbar [data-testid="stPageLink"] a {{ padding:0 .6rem; }}
-  .st-key-q_topbar .st-key-q_more button {{ padding:0 .7rem !important; }}
-  .st-key-q_ctl {{ gap:6px !important; }}
-  .st-key-q_topbar button[data-variant="segmented_control"] {{ padding:0 .8rem !important; }}  /* UX-14: room for the labelled Control Panel */
-  .st-key-q_topbar .st-key-q_display button {{ padding:0 .75rem !important; gap:.3rem; }}
-  .st-key-q_topbar .st-key-q_display button div[aria-hidden="true"]:has([data-testid="stIconMaterial"]) {{ display:none; }}  /* chevron only; icon + label stay */
-  .st-key-q_topbar .q-logo {{ gap:.4rem; }} .st-key-q_topbar .q-wordmark {{ letter-spacing:.1em; }}
-  .st-key-q_topbar .q-logo-mark {{ height:calc(var(--hdr-brand) * 1.4); }}
+  .st-key-q_topbar [data-testid="stPageLink"] a {{ padding:0 .85rem; }}
 }}
 @media (min-width: 761px) and (max-width: 1100px) {{ :root {{ --hdr-gap:1.25rem; --hdr-more-max:5em; }} }}
 @media (prefers-reduced-motion: reduce) {{ [data-testid^="stBaseButton-"]:not(:disabled):active {{ transform:none; }} }}

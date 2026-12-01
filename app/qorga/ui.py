@@ -18,11 +18,6 @@ DECIMALS = {"°C": 1, "%": 0, "мм/с": 2, "А": 1, "бар": 2, "м³/ч": 3}
 ICONS = {"high": "▲", "medium": "◆", "low": "○"}
 
 
-class PageEnd(Exception):
-    """UX-14.1: a page with nothing more to show (an explained empty state) ends here instead of st.stop(), so the app
-    still renders the footer: Streamlit drops anything rendered after st.stop(), even from a finally block."""
-
-
 def safe_param(v, n: int = 40) -> str:
     """A value taken from the URL, for display inside HTML: escaped and length-capped. VE-05: notices echoed the
     raw ?asset= / ?day= text, so a crafted link could place its own markup (e.g. a link) inside a QORGA warning."""
@@ -41,11 +36,6 @@ def state_params(ctx: Ctx) -> dict:
     p = {"src": ctx.src, "day": ctx.day.isoformat(), "lang": ctx.lang, "theme": mode()}
     if big():
         p["big"] = "1"
-    try:
-        if st.session_state.get("nav_layout") == "sidebar":   # UX-14: navigation layout survives links and reloads
-            p["nav"] = "side"
-    except Exception:  # outside a Streamlit run
-        pass
     return p
 
 
@@ -57,16 +47,10 @@ def href(ctx: Ctx, page: str = "", **extra) -> str:
 
 # ------------------------------------------------------------------------------------- source and tags
 def source_banner(ctx: Ctx) -> None:
-    """UX-14: one line at the top (forecast vs retrospective = outcome unknown vs known); the explanation of what
-    that means moved to the footer (ui.footer), next to the data source and date."""
     lang = ctx.lang
     st.html(f'<div class="q-source {ctx.src}" role="note"><span class="dot" aria-hidden="true"></span>'
-            f'<span class="txt"><b>{escape(tr("src.lead." + ctx.src, lang))}</b></span></div>')
-
-
-def risk_disclaimer(lang: str) -> str:
-    """Short warning placed next to every risk estimate (UX-14)."""
-    return f'<div class="cap q-disc">{escape(tr("risk.disc", lang))}</div>'
+            f'<span class="txt"><b>{escape(tr("src.lead." + ctx.src, lang))}</b>'
+            f'<span>{escape(tr("src.body." + ctx.src, lang))}</span></span></div>')
 
 
 def tag(band: str, lang: str = "ru", text: str | None = None) -> str:
@@ -314,40 +298,3 @@ def callout_html(html: str, kind: str = "", icon: str | None = None) -> str:
 
 def callout(html: str, kind: str = "", icon: str | None = None) -> None:
     st.html(callout_html(html, kind, icon))
-
-
-# ------------------------------------------------------------------------------------------ legal pages (UX-14)
-def legal_page(ctx: Ctx, kind: str) -> None:
-    """Privacy Policy / Terms: a visible DRAFT notice, the sections (verified facts only, qorga.legal) and the open
-    questions the owner must settle. Plain text sections; identifiers in `code`."""
-    import re
-    from . import legal
-    lang = ctx.lang
-    li = {"ru": 0, "kk": 1, "en": 2}[lang]
-    title = tr("nav.privacy" if kind == "privacy" else "nav.terms", lang)
-    lead = legal.TITLES["privacy_lead" if kind == "privacy" else "terms_lead"][li]
-    st.html(f'<div class="q-title">{escape(title)}</div><div class="q-lead">{escape(lead)}</div>')
-    callout(escape(legal.TITLES["draft"][li]) + " " + escape(legal.TITLES["updated"][li].format(d=legal.OBSERVED)), "warn",
-            icon="draft")
-    fmt = lambda t: re.sub(r"`([^`]+)`", r"<code>\1</code>", escape(t))
-    body = "".join(f'<h2 class="q-doc-h">{escape(h)}</h2>' + "".join(f"<p>{fmt(p)}</p>" for p in ps)
-                   for h, ps in (legal.PRIVACY if kind == "privacy" else legal.TERMS)[lang])
-    review = "".join(f"<li>{escape(x)}</li>" for x in legal.OWNER_REVIEW[lang])
-    st.html(f'<section class="q-doc q-legal">{body}<h2 class="q-doc-h">{escape(legal.TITLES["review"][li])}</h2>'
-            f'<ul>{review}</ul></section>')
-
-
-def footer(ctx: Ctx, method_page, legal_pages: list, link_params: dict) -> None:
-    """UX-14 footer on every page: data source and date (+ what forecast / retrospective means), the prediction
-    disclaimer, Methodology / Privacy / Terms links (in-app, view state kept), project information, draft notice."""
-    lang = ctx.lang
-    with st.container(key="q_footer"):
-        st.html(f'<div class="q-foot-h" role="heading" aria-level="2">{escape(tr("foot.label", lang))}</div>'
-                f'<p class="q-foot-src"><span class="dot {ctx.src}" aria-hidden="true"></span>'
-                f'<b>{escape(tr("src.lead." + ctx.src, lang))}</b> {escape(tr("src.body." + ctx.src, lang))} '
-                f'{escape(tr("foot.source", lang, s=tr("src." + ctx.src, lang), d=f"{ctx.day:%d.%m.%Y}"))}</p>'
-                f'<p>{escape(tr("foot.disc", lang))}</p>')
-        with st.container(horizontal=True, gap="small", key="q_footlinks"):
-            for pg in [method_page, *legal_pages]:
-                st.page_link(pg, label=pg.title, icon=pg.icon, query_params=link_params)
-        st.html(f'<p class="q-foot-small">{escape(tr("foot.project", lang))} {escape(tr("foot.legal_draft", lang))}</p>')
