@@ -366,6 +366,9 @@ S: dict[str, tuple[str, str, str]] = {
     "ctl.bad_day": ("Дата {d} вне данных этого источника ({a}–{b}). Показана дата по умолчанию.",
                     "{d} күні осы дереккөздің деректерінен тыс ({a}–{b}). Әдепкі күн көрсетілді.",
                     "Date {d} is outside this source ({a}–{b}). Showing the default date."),
+    "dev.cap_note": ("› — отклонение больше шкалы ±200 %; точное значение указано справа.",
+                     "› — ауытқу ±200 % шкаладан асады; нақты мәні оң жақта көрсетілген.",
+                     "› — deviation beyond the ±200 % scale; the exact value is shown on the right."),
     "as.missing": ("Устройства {id} нет в данных «{s}» на {d}. Открыто {top}, первое по оценке риска.",
                    "{id} құрылғысы «{s}» деректерінде {d} күні жоқ. Қауіп бағасы бойынша бірінші {top} ашылды.",
                    "Asset {id} is not in “{s}” on {d}. Showing {top}, the highest risk score instead."),
@@ -704,7 +707,7 @@ KK_REVIEW = ["ov.claim_hi", "ov.reveal_msg", "rank", "tm.day_of", "cal.day_fmt",
              "reading.observed", "reading.carried", "reading.unknown", "as.check_item", "dev.now_norm", "dev.na_load", "dev.na_hist", "ex.cols_help", "tm.lead_short", "tm.lead_more",
              "ctl.bad_day", "as.missing", "fault.na", "fault.na_note", "fault.app", "ov.check_val", "as.sec_risk", "cmp.sum_risk",
              "cmp.sum_sig", "cmp.sum_none", "cmp.sum_note", "me.perf_lead", "me.perf_hi", "me.perf_false", "me.perf_defs",
-             "pdesc.housing", "pdesc.bearing", "pdesc.coupling", "pdesc.input", "pdesc.output"]
+             "pdesc.housing", "pdesc.bearing", "pdesc.coupling", "pdesc.input", "pdesc.output", "dev.cap_note"]
 
 # Conceptual equipment parts (names only; mounting positions of sensors are NOT in the data).
 PARTS = {

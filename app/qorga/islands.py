@@ -11,6 +11,7 @@ Colours, chart labels and 3D annotations follow the active theme and large displ
 Motion: the 3D model settles once (500 ms), explode morphs (300 ms), playback steps once per day;
 all skipped under prefers-reduced-motion; nothing loops."""
 import base64
+from pathlib import Path
 import hashlib
 import json
 from html import escape
@@ -49,11 +50,19 @@ def _island(body: str, script: str, data: dict, css: str = "") -> None:
     # content-addressed id: an unchanged island is not re-rendered (and does not replay motion) on reruns
     uid = "qi" + hashlib.sha1((body + script + payload + css + json.dumps(K) + str(fs)).encode()).hexdigest()[:12]
     style = (_base_css(K, fs) + css).replace("R ", f"#{uid} ").replace("R{", f"#{uid}{{").replace("R.", f"#{uid}.").replace("R:", f"#{uid}:")
-    code = ("(()=>{let tries=0; const go=()=>{ const R=document.getElementById(" + json.dumps(uid) + ");"
-            "if(!R){ if(tries++<400) requestAnimationFrame(go); return; } "
-            "if(R.dataset.qInit) return; R.dataset.qInit='1'; const $=q=>R.querySelector(q);"
-            f"const D={payload};const K={json.dumps(K)};const FS={fs};"
-            f"const REDUCED={REDUCED};" + script + " }; go(); })();")
+    name = next((n for n, js in LIBRARY.items() if js is script), None)
+    head = ("(()=>{let tries=0; const go=()=>{ const R=document.getElementById(" + json.dumps(uid) + ");"
+            "if(!R){ if(tries++<400) requestAnimationFrame(go); return; } if(R.dataset.qInit) return; ")
+    values = f"const D={payload};const K={json.dumps(K)};const FS={fs};const REDUCED={REDUCED};"
+    if name:  # VE-04: the code comes from the cached static library; only the data travels on every rerun
+        v = json.dumps(library_version())
+        code = (head + values + "const L=window.QORGA_LIB; if(!L||L.v!==" + v + "){ "
+                "if(!document.querySelector('script[data-qorga-lib=\"'+" + v + "+'\"]')){ const s=document.createElement('script');"
+                "s.src=" + json.dumps(f"{LIBRARY_URL}?v=") + "+" + v + "; s.dataset.qorgaLib=" + v + "; document.head.appendChild(s); } "
+                "if(tries++<1800) requestAnimationFrame(go); return; } "
+                "R.dataset.qInit='1'; const $=q=>R.querySelector(q); L." + name + "(R,$,D,K,FS,REDUCED); }; go(); })();")
+    else:
+        code = head + "R.dataset.qInit='1'; const $=q=>R.querySelector(q);" + values + script + " }; go(); })();"
     b64 = base64.b64encode(code.encode("utf-8")).decode("ascii")
     boot = ("(function(){var b=atob(" + json.dumps(b64) + ");var u=new Uint8Array(b.length);"
             "for(var i=0;i!==b.length;i++){u[i]=b.charCodeAt(i);}"
@@ -179,6 +188,10 @@ def timeline(x: list[str], series: list[dict], *, height: int = 220, pct: bool =
 FLEET_JS = r"""
 const root=$('.c'), tip=$('.tip'), f=n=>Math.round(n*FS);
 const LO=Math.log10(0.0002), SPLIT=0.2, F=0.58; // log scale up to 20% on 58% of width, linear above
+// VE-04: points arrive as compact rows [id, risk, status, type#, shop#, fault#, label] + string tables; expanded once
+// here, not inside draw() (draw runs again on every resize)
+const PTS=D.cols ? D.points.map(a=>({id:a[0], r:a[1], s:['low','medium','high'][a[2]], type:D.cols.type[a[3]],
+  shop:D.cols.shop[a[4]], fault:D.cols.fault[a[5]], label:a[6]===1})) : D.points;
 function draw(){
   const W=root.clientWidth, H=D.height, m={l:12,r:12,t:10,b:f(30)}, w=W-m.l-m.r;
   if(w<40) return;  // not laid out yet: the ResizeObserver draws once it has a width
@@ -189,7 +202,7 @@ function draw(){
   s+=`<rect x="${z50}" y="${m.t-6}" width="${W-m.r-z50}" height="${H-m.t-m.b+12}" rx="10" fill="${K.critical_soft}"/>`;
   [0.001,0.01,0.2,0.5,1].forEach(v=>{ const x=xs(v); s+=`<text x="${x}" y="${H-8}" text-anchor="middle" font-size="${f(12)}" fill="${K.ink3}">${v<0.01?(v*100).toFixed(1):Math.round(v*100)}%</text><line x1="${x}" x2="${x}" y1="${H-m.b+4}" y2="${H-m.b+8}" stroke="${K.axis}"/>`; });
   const cy=m.t+(H-m.t-m.b)/2, R0=3*(FS>1?1.15:1), placed=[];
-  const pts=D.points.slice().sort((a,b)=>a.r-b.r).map(p=>{ const x=xs(p.r); let k=0, y=cy;
+const pts=PTS.slice().sort((a,b)=>a.r-b.r).map(p=>{ const x=xs(p.r); let k=0, y=cy;
     while(k<60){ y=cy+(k%2?1:-1)*Math.ceil(k/2)*(R0*2+0.6); if(!placed.some(q=>Math.abs(q.x-x)<R0*2+.4&&Math.abs(q.y-y)<R0*2+.4)) break; k++; }
     placed.push({x,y}); return {...p,x,y}; });
   const labels=[];
@@ -220,8 +233,13 @@ def fleet_strip(points: list[dict], *, height: int = 170, aria: str = "", lang: 
     legend = (f'<div style="display:flex;flex-wrap:wrap;gap:.2rem 1.2rem;font-size:var(--t-meta);color:{K["ink2"]};margin-bottom:.3rem">'
               f'<span>{escape(tr("fleet.leg_low", lang))}</span><span style="color:{K["serious_text"]}">{escape(tr("fleet.leg_med", lang))}</span>'
               f'<span style="color:{K["critical_text"]}">{escape(tr("fleet.leg_hi", lang))}</span></div>')
+    # compact payload: each repeated type / workshop / fault name is sent once (240 points: ~100 KB -> ~15 KB)
+    cols = {k: sorted({p[k] for p in points}) for k in ("type", "shop", "fault")}
+    idx = {k: {v: i for i, v in enumerate(vals)} for k, vals in cols.items()}
+    rows = [[p["id"], round(float(p["r"]), 6), ("low", "medium", "high").index(p["s"]), idx["type"][p["type"]],
+             idx["shop"][p["shop"]], idx["fault"][p["fault"]], 1 if p.get("label") else 0] for p in points]
     _island(legend + '<div class="c" style="position:relative"></div><div class="tip" aria-hidden="true"></div>', FLEET_JS,
-            {"points": points, "height": int(height * fs), "aria": escape(aria), "t_risk": tr("fleet.tip_risk", lang),
+            {"points": rows, "cols": cols, "height": int(height * fs), "aria": escape(aria), "t_risk": tr("fleet.tip_risk", lang),
              "t_if": tr("if_failure_lc", lang)})
 
 
@@ -235,7 +253,8 @@ const PARTS=D.parts, byId={}; PARTS.forEach(p=>byId[p.id]=p);
 // ------------------------------------------------------------ geometry (conceptual, not to scale)
 const faces=[]; let EX=[0,0,0], SHELL=false;
 const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]], mul=(a,k)=>[a[0]*k,a[1]*k,a[2]*k];
-function face(pts,part){ const c=[0,1,2].map(i=>pts.reduce((a,p)=>a+p[i],0)/pts.length); faces.push({p:pts,part,ex:EX,shell:SHELL,c}); }
+let FM=null;   // VE-05: optional material override for small details (same part id: selection, readings and risk tint unchanged)
+function face(pts,part){ const c=[0,1,2].map(i=>pts.reduce((a,p)=>a+p[i],0)/pts.length); faces.push({p:pts,part,ex:EX,shell:SHELL,c,m:FM}); }
 function quad(a,b,c,d,part){ face([a,b,c,d],part); }
 function tri(a,b,c,part){ face([a,b,c],part); }
 function P3(axis,cx,cy,cz,t,u,rr){ const c=Math.cos(t)*rr, s=Math.sin(t)*rr; return axis==='x'?[cx+u,cy+c,cz+s]:axis==='y'?[cx+c,cy+u,cz+s]:[cx+c,cy+s,cz+u]; }
@@ -258,6 +277,17 @@ function bolts(cx,cy,cz,r,axis,n,part){ for(let i=0;i!==n;i++){ const a=i/n*2*Ma
 function gear(cx,cy,cz,r,w,axis,teeth,part){ cyl(cx,cy,cz,r,w,axis,Math.max(20,teeth),part);
   const A=axis==='x'?X:axis==='y'?Y:Z; for(let i=0;i!==teeth;i++){ const a=i/teeth*2*Math.PI; const [rd,td]=radial(axis,a);
     ob(add([cx,cy,cz],mul(rd,r+0.035)),A,rd,td,w/2,0.04,0.028,part); } }
+// VE-05: spiral volute (pump casing) and a twisted, tapered, thick blade (fan); conceptual, not to scale
+function volute(cx,cy,cz,w,r0,r1,t0,seg,part){ const P=(t,u,rr)=>P3('x',cx,cy,cz,t,u,rr);
+  for(let i=0;i!==seg;i++){ const a=t0+i/seg*2*Math.PI, b=t0+(i+1)/seg*2*Math.PI, ra=r0+(r1-r0)*i/seg, rb=r0+(r1-r0)*(i+1)/seg;
+    quad(P(a,-w/2,ra),P(b,-w/2,rb),P(b,w/2,rb),P(a,w/2,ra),part);
+    quad(P(a,w/2,ra),P(b,w/2,rb),P(b,w/2,0),P(a,w/2,0),part); quad(P(b,-w/2,rb),P(a,-w/2,ra),P(a,-w/2,0),P(b,-w/2,0),part); }
+  quad(P(t0,-w/2,r0),P(t0,w/2,r0),P(t0,w/2,r1),P(t0,-w/2,r1),part); }   // the cutwater step where the scroll closes
+function blade(a,z0,part){ const c=Math.cos(a), s=Math.sin(a), ST=[[0.25,0.1,0.95],[0.6,0.15,0.68],[0.97,0.18,0.42]];
+  const p=(st,k,side)=>{ const [r,hc,pt]=ST[st]; const tw=k*hc*Math.cos(pt), z=z0+k*hc*Math.sin(pt)+side*0.014; return [c*r-s*tw, s*r+c*tw, z]; };
+  for(let i=0;i!==2;i++){ quad(p(i,-1,1),p(i+1,-1,1),p(i+1,1,1),p(i,1,1),part); quad(p(i,1,-1),p(i+1,1,-1),p(i+1,-1,-1),p(i,-1,-1),part);
+    quad(p(i,-1,-1),p(i+1,-1,-1),p(i+1,-1,1),p(i,-1,1),part); quad(p(i,1,1),p(i+1,1,1),p(i+1,1,-1),p(i,1,-1),part); }
+  quad(p(2,-1,1),p(2,-1,-1),p(2,1,-1),p(2,1,1),part); }
 const T=D.type; let GROUND=-1.0, CUT='z';
 let LITE=null;
 function motorHD(LOD){  // detailed TEFC induction motor (original procedural geometry, same part ids as the standard model)
@@ -298,6 +328,8 @@ if(T==='motor' && D.hd){
   SHELL=true; cyl(0,0,0,0.8,1.9,'x',32,'housing');
   for(let i=0;i!==16;i++){ const a=i/16*2*Math.PI; if(Math.sin(a)<-0.55) continue; const [rd,td]=radial('x',a);
     ob(mul(rd,0.86),X,rd,td,0.86,0.07,0.017,'housing'); }
+  FM='metal'; box(-0.45,0.05,0.9,0.5,0.3,0.02,'housing'); FM=null;                               // nameplate
+  SHELL=false; cyl(-0.55,0.86,0,0.035,0.14,'y',8,'housing'); tube(-0.55,1.0,0,0.09,0.055,0.035,'z',14,'housing');   // lifting eye
   SHELL=true; cyl(0,0,0,0.68,1.55,'x',28,'stator'); SHELL=false;
   cyl(0,0,0,0.42,1.62,'x',22,'rotor');
   EX=[0.55,0,0]; cyl(1.03,0,0,0.73,0.16,'x',28,'bearing'); cyl(1.15,0,0,0.3,0.1,'x',18,'bearing');
@@ -308,7 +340,8 @@ if(T==='motor' && D.hd){
   EX=[0,-0.35,0]; box(0.62,-0.84,0,0.34,0.2,1.32,'base'); box(-0.62,-0.84,0,0.34,0.2,1.32,'base'); box(0,-0.96,0,2.0,0.06,1.42,'base');
   GROUND=-1.0;
 } else if(T==='pump'){
-  SHELL=true; cyl(0.7,0,0,0.92,0.56,'x',34,'casing'); box(0.7,0.62,0.55,0.5,0.62,0.4,'casing'); SHELL=false;
+  SHELL=true; volute(0.7,0,0,0.56,0.72,0.98,0.95,36,'casing'); box(0.7,0.62,0.55,0.5,0.62,0.4,'casing');
+  FM='metal'; tube(0.7,0,0,0.5,0.4,0.6,'x',24,'casing'); FM=null; SHELL=false;   // spiral volute around the impeller, wear-ring housing
   cyl(0.72,0,0,0.68,0.1,'x',26,'impeller'); for(let i=0;i!==7;i++){ const a=i/7*2*Math.PI; const [rd,td]=radial('x',a); ob(add([0.72,0,0],mul(rd,0.38)),X,rd,td,0.09,0.27,0.02,'impeller'); }
   EX=[0.55,0,0]; cyl(1.2,0,0,0.3,0.5,'x',22,'suction'); cyl(1.47,0,0,0.44,0.08,'x',26,'suction'); bolts(1.52,0,0,0.37,'x',8,'suction');
   EX=[0,0.5,0]; cyl(0.7,1.12,0.55,0.25,0.62,'y',22,'discharge'); cyl(0.7,1.45,0.55,0.38,0.08,'y',24,'discharge'); bolts(0.7,1.5,0.55,0.31,'y',8,'discharge');
@@ -322,15 +355,17 @@ if(T==='motor' && D.hd){
   CUT='x';
   SHELL=true; tube(0,0,0,1.08,1.0,0.62,'z',40,'shroud'); EX=[0,0,0.45]; cyl(0,0,0.44,1.0,0.26,'z',40,'shroud',{cap:false,r2:1.22}); SHELL=false;
   EX=[0,0,0.25]; cyl(0,0,0.06,0.24,0.34,'z',18,'blades');
-  for(let i=0;i!==7;i++){ const a=i/7*2*Math.PI; const c=Math.cos(a), s=Math.sin(a);
-    const p=(r,tw)=>[c*r - s*tw, s*r + c*tw, 0.06+tw*0.55];
-    quad(p(0.24,-0.12),p(0.95,-0.2),p(0.95,0.16),p(0.24,0.1),'blades'); }
+  for(let i=0;i!==7;i++) blade(i/7*2*Math.PI,0.06,'blades');
+  cyl(0,0,0.32,0.24,0.18,'z',18,'blades',{r2:0.05});   // spinner
   EX=[0,0,-0.2]; cyl(0,0,-0.22,0.2,0.2,'z',18,'bearing');
   EX=[0,0,-0.6]; cyl(0,0,-0.6,0.34,0.62,'z',26,'drive'); for(let i=0;i!==4;i++){ const a=i/4*2*Math.PI+Math.PI/4; const [rd,td]=radial('z',a); ob(add([0,0,-0.2],mul(rd,0.66)),rd,td,Z,0.33,0.025,0.03,'drive'); }
   EX=[0,-0.3,0]; box(0,-1.32,0,0.22,0.42,0.22,'base'); box(0,-1.56,0,1.5,0.08,0.95,'base'); box(0.55,-1.3,0,0.08,0.44,0.08,'base'); box(-0.55,-1.3,0,0.08,0.44,0.08,'base');
   GROUND=-1.6;
 } else {
-  SHELL=true; box(0,0,0,1.9,1.3,1.25,'housing'); for(let i=-2;i<=2;i++) box(i*0.36,-0.05,0.66,0.06,1.05,0.08,'housing');
+  SHELL=true; box(0,0,0,1.9,1.3,1.25,'housing'); for(let i=-2;i<=2;i++){ box(i*0.36,-0.05,0.66,0.06,1.05,0.08,'housing'); box(i*0.36,-0.05,-0.66,0.06,1.05,0.08,'housing'); }
+  [0.66,-0.66].forEach(z=>{ FM='dark'; tube(-0.5,-0.28,z,0.11,0.07,0.04,'z',10,'housing'); FM='inner'; cyl(-0.5,-0.28,z+(z>0?0.01:-0.01),0.07,0.012,'z',10,'housing'); });   // oil sight glass
+  FM='dark'; cyl(0.78,-0.56,0.66,0.05,0.07,'z',6,'housing'); FM=null;                                                  // drain plug
+  [-0.72,0.72].forEach(x=>{ box(x,0.72,0,0.07,0.14,0.22,'housing'); tube(x,0.84,0,0.09,0.05,0.06,'x',8,'housing'); });   // lifting lugs
   cyl(0.55,0.72,0,0.05,0.18,'y',8,'housing'); SHELL=false;
   gear(0,0.32,0,0.22,0.3,'x',14,'gears'); gear(0,-0.3,0,0.42,0.3,'x',26,'gears');
   cyl(0,0.32,0,0.07,1.8,'x',10,'input'); cyl(0,-0.3,0,0.1,1.8,'x',12,'output');
@@ -356,7 +391,10 @@ const MAT={housing:'body',stator:'inner',rotor:'metal',bearing:'metal',bearing2:
   casing:'body',impeller:'metal',suction:'body',discharge:'body',drive:'body',shroud:'body',blades:'metal',gears:'metal',input:'dark',output:'dark',cover:'body'};
 const stageBg=hex(K.mist);
 function mix(a,b,k){ return [a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,a[2]+(b[2]-a[2])*k]; }
-const baseCol={}; Object.keys(MAT).forEach(p=>{ let c=hex(K.mat[MAT[p]]); const h=byId[p]; if(h&&h.level==='high') c=mix(c,hex(K.critical),0.72); else if(h&&h.level==='medium') c=mix(c,hex(K.serious),0.68); baseCol[p]=c; });
+const baseCol={}; function colOf(p,m){ const key=p+'|'+(m||''); if(baseCol[key]) return baseCol[key]; if(!MAT[p]) return null;
+  let c=hex(K.mat[m||MAT[p]]); const h=byId[p]; if(h&&h.level==='high') c=mix(c,hex(K.critical),0.72); else if(h&&h.level==='medium') c=mix(c,hex(K.serious),0.68);
+  return baseCol[key]=c; }
+faces.forEach(fc=>{ fc.col=colOf(fc.part,fc.m); }); if(LITE) LITE.forEach(fc=>{ fc.col=colOf(fc.part,fc.m); });   // resolved once, not per frame
 let drawn=[], stats=[];
 function rot(v){ let [x,y,z]=v; const cy=Math.cos(yaw), sy=Math.sin(yaw); [x,z]=[x*cy+z*sy,-x*sy+z*cy];
   const cp=Math.cos(pitch), sp=Math.sin(pitch); [y,z]=[y*cp-z*sp,y*sp+z*cp]; return [x,y,z]; }
@@ -383,7 +421,7 @@ function render(){
     if(n[2]<0) n=n.map(q=>-q);
     const dif=Math.max(0,n[0]*L[0]+n[1]*L[1]+n[2]*L[2]), fil=Math.max(0,n[0]*FL[0]+n[1]*FL[1]+n[2]*FL[2])*0.12;
     const sp=Math.pow(Math.max(0,n[0]*HV[0]+n[1]*HV[1]+n[2]*HV[2]),30)*spk*255;
-    let col=baseCol[it.fc.part]||[200,205,210]; if(sel&&it.fc.part!==sel) col=mix(col,stageBg,0.5);
+    let col=it.fc.col||[200,205,210]; if(sel&&it.fc.part!==sel) col=mix(col,stageBg,0.5);
     const sh=amb+kd*dif+fil; const rgb=`rgb(${Math.min(255,col[0]*sh+sp)|0},${Math.min(255,col[1]*sh+sp)|0},${Math.min(255,col[2]*sh+sp)|0})`;
     const pts=it.r.map(proj); g.beginPath(); pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])); g.closePath();
     g.fillStyle=rgb; g.fill(); g.strokeStyle=(sel===it.fc.part)?K.accent_text:rgb; g.lineWidth=(sel===it.fc.part)?0.9:0.6; g.stroke();
@@ -641,3 +679,28 @@ def parts_for(asset_type: str, status: str, ev: list[dict], lang: str, readings:
     ids = order + [p for p in TYPE_PARTS[asset_type] if p not in order]
     return [{"id": p, "name": i18n.part(p, lang), "desc": tr(f"pdesc.{p}", lang), "level": level.get(p, "low"),
              "num": order.index(p) + 1 if p in order else None, "readings": rows.get(p, [])} for p in ids]
+
+
+# ------------------------------------------------------------------------------- static island library (VE-04)
+# The three large island programs are served once as a static file (Streamlit static serving, like the bundled
+# font) and cached by the browser; every rerun then sends only each island's data instead of ~11-37 KB of
+# base64 code per island. The file is generated from the constants above, so they stay the single source:
+#   cd app && python -m qorga.islands   (tests/test_ve04.py fails when the committed file is stale)
+LIBRARY = {"machine": MACHINE_JS, "timeline": TIMELINE_JS, "fleet": FLEET_JS}
+LIBRARY_URL = "app/static/qorga-islands.js"   # relative: resolves under Community Cloud's /~/+ base path too
+LIBRARY_PATH = Path(__file__).resolve().parent.parent / "static" / "qorga-islands.js"
+
+
+def library_version() -> str:
+    return hashlib.sha1("".join(f"{n}\n{LIBRARY[n]}" for n in sorted(LIBRARY)).encode()).hexdigest()[:12]
+
+
+def library_js() -> str:
+    fns = "\n".join(f"L.{n}=function(R,$,D,K,FS,REDUCED){{\n{LIBRARY[n]}\n}};" for n in sorted(LIBRARY))
+    return ("/* QORGA AI island library. Generated from app/qorga/islands.py (cd app && python -m qorga.islands); do not edit. */\n"
+            "(function(){var L={v:" + json.dumps(library_version()) + "};\n" + fns + "\nwindow.QORGA_LIB=L;})();\n")
+
+
+if __name__ == "__main__":
+    LIBRARY_PATH.write_text(library_js(), encoding="utf-8")
+    print(f"wrote {LIBRARY_PATH} ({len(library_js()) / 1024:.1f} KB, version {library_version()})")

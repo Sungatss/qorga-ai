@@ -95,12 +95,12 @@ def inject_css() -> None:
     scale = ("--t-hero: clamp(2.75rem, 4.4vw, 4.4rem); --t-page: clamp(2.7rem, 4vw, 3.7rem); --t-section: 2.05rem;"
              "--t-metric: clamp(5.5rem, 9vw, 8.75rem); --t-body: 1.3rem; --t-small: 1.15rem; --t-meta: 1.02rem;"
              "--t-fact: 1.4rem; --t-qid: 1.4rem; --t-qp: 2rem; --t-nav: 1.12rem; --t-btn: 1.18rem;"
-             "--h-btn: 58px; --h-nav: 54px; --pad-card: 36px; --w-page: min(92vw, 1840px); --s-9: 64px; --t-dev: 2rem; --t-stat: 3.3rem;"
+             "--h-btn: 58px; --h-nav: 54px; --h-ctl: 54px; --hdr-pad: 21px; --hdr-gap: 2.75rem; --hdr-brand: 1.65rem; --hdr-nav: 1.2rem; --hdr-ctl: 1.1rem; --hdr-more-max: 11em; --pad-card: 36px; --w-page: min(92vw, 1840px); --s-9: 64px; --t-dev: 2rem; --t-stat: 3.3rem;"
              if large else
              "--t-hero: clamp(2.25rem, 3.5vw, 3.25rem); --t-page: clamp(2.3rem, 3.3vw, 2.9rem); --t-section: 1.625rem;"
              "--t-metric: clamp(4.5rem, 7.4vw, 6.5rem); --t-body: 1.0625rem; --t-small: .9375rem; --t-meta: .875rem;"
              "--t-fact: 1.125rem; --t-qid: 1.15rem; --t-qp: 1.6rem; --t-nav: .95rem; --t-btn: 1rem;"
-             "--h-btn: 48px; --h-nav: 44px; --pad-card: 28px; --w-page: min(90vw, 1680px); --s-9: 56px; --t-dev: 1.65rem; --t-stat: 2.6rem;")
+             "--h-btn: 48px; --h-nav: 44px; --h-ctl: 48px; --hdr-pad: 22px; --hdr-gap: 2.5rem; --hdr-brand: 1.4rem; --hdr-nav: 1.0625rem; --hdr-ctl: 1rem; --hdr-more-max: 14em; --pad-card: 28px; --w-page: min(90vw, 1680px); --s-9: 56px; --t-dev: 1.65rem; --t-stat: 2.6rem;")
     mobile = ("--t-hero: 2.5rem; --t-page: 2.3rem; --t-section: 1.6rem; --t-metric: 4.75rem; --s-9: 64px; --pad-card: 24px;"
               "--t-body: 1.15rem; --t-small: 1.05rem;" if large else
               "--t-hero: 2.125rem; --t-page: 2rem; --t-section: 1.375rem; --t-metric: 4rem; --s-9: 56px; --pad-card: 24px;")
@@ -188,6 +188,35 @@ div:has(> [data-testid="stElementContainer"] [data-testid="stPageLink"]):focus-v
 .q-pref .ic {{ font-family:"Material Symbols Rounded"; font-size:20px; line-height:1; color:var(--q-ink2); }}
 .q-pref:focus-visible {{ outline:2px solid var(--q-accent-t); outline-offset:2px; }}
 @media (hover: hover) {{ .q-pref:hover {{ background:var(--q-mist); }} }}
+
+/* ---------- header (VE-04): one calm row, 92 px (large 104 px), unified 48 px controls (large 56 px), groups spaced,
+   a full-width 1 px neutral divider. The divider is drawn by the bar itself (::after, 100vw), not by Streamlit chrome. */
+.block-container, [data-testid="stMainBlockContainer"] {{ padding-top:0 !important; }}
+.st-key-q_topbar {{ position:relative; align-items:center !important; column-gap:var(--hdr-gap) !important; row-gap:10px !important;
+  padding:var(--hdr-pad) 0; margin-bottom:var(--s-3); }}
+.st-key-q_topbar::after {{ content:""; position:absolute; left:50%; bottom:0; width:100vw; height:1px; transform:translateX(-50%);
+  background:var(--q-hair); pointer-events:none; }}
+[data-testid="stMain"] {{ overflow-x:clip; }}  /* the full-bleed divider never creates a horizontal scrollbar */
+/* the page CSS is always the first (zero-height) element: cancel its 1rem flex gap so the bar starts at the top edge */
+[data-testid="stLayoutWrapper"]:has(> .st-key-q_topbar) {{ margin-top:-1rem; }}
+.st-key-q_topbar .q-brand {{ font-size:var(--hdr-brand); line-height:1; letter-spacing:.14em; }}
+.st-key-q_nav {{ gap:6px !important; align-items:center !important; }}
+.st-key-q_topbar [data-testid="stPageLink"] a {{ min-height:var(--h-ctl); padding:0 .95rem; display:inline-flex; align-items:center; }}
+.st-key-q_topbar [data-testid="stPageLink"] a :is(p, span), .st-key-q_topbar [data-testid="stPageLink"] [data-testid="stIconMaterial"] {{ font-size:var(--hdr-nav) !important; }}
+.st-key-q_topbar .st-key-q_more button {{ min-height:var(--h-ctl) !important; padding:0 .95rem !important; }}
+.st-key-q_topbar .st-key-q_more button :is(p, span) {{ font-size:var(--hdr-nav) !important; }}
+/* an open advanced page names itself in the menu button; very long names are shortened (full name stays in the DOM) */
+.st-key-q_topbar .st-key-q_more button [data-testid="stMarkdownContainer"] {{ max-width:var(--hdr-more-max); overflow:hidden; }}
+.st-key-q_topbar .st-key-q_more button p {{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }}
+.st-key-q_ctl {{ gap:10px !important; align-items:center !important; }}
+.st-key-q_topbar button[data-variant="segmented_control"] {{ min-height:var(--h-ctl) !important; padding:0 1rem !important; }}
+.st-key-q_topbar button[data-variant="segmented_control"] p {{ font-size:var(--hdr-ctl) !important; }}
+.st-key-q_topbar [data-testid="stDateInput"] input {{ min-height:var(--h-ctl); height:var(--h-ctl); }}
+.st-key-q_topbar [data-testid="stDateInput"] [role="spinbutton"], .st-key-q_topbar [data-testid="stDateInput"] [role="spinbutton"] + span {{ font-size:var(--hdr-ctl) !important; }}
+/* the date field matches the other bar controls: pill, card surface, same neutral border */
+.st-key-q_topbar [data-testid="stDateInput"] div {{ border-radius:999px; background-color:var(--q-surface) !important; }}
+.st-key-q_topbar .st-key-q_display button {{ min-height:var(--h-ctl) !important; padding:0 1.1rem !important; }}
+.st-key-q_topbar .st-key-q_display button :is(p, span) {{ font-size:var(--hdr-ctl) !important; }}
 
 /* ---------- buttons: primary / secondary / tertiary ---------- */
 [data-testid^="stBaseButton-"] {{ min-height:var(--h-btn); padding:0 1.35rem !important; font-weight:500 !important; font-size:var(--t-btn) !important;
@@ -354,6 +383,10 @@ a.q-qrow:focus-visible {{ outline:2px solid var(--q-accent-t); outline-offset:-2
 .q-dev .nm small {{ display:block; color:var(--q-ink3); font-weight:400; font-size:var(--t-meta); margin-top:.15rem; }}
 .q-dev .bar {{ position:relative; height:10px; background:var(--q-sunken); border-radius:999px; }}
 .q-dev .bar i {{ position:absolute; top:0; bottom:0; border-radius:999px; background:var(--q-ink); }}
+/* beyond the +-200 % scale: a chevron at the bar end (value printed beside the bar) */
+.q-dev .bar .cap, .q-pair .bar .cap {{ position:absolute; top:-4px; bottom:-4px; width:10px; background:var(--q-ink); }}
+.q-dev .bar .cap.r, .q-pair .bar .cap.r {{ right:-7px; clip-path:polygon(0 0, 100% 50%, 0 100%, 30% 50%); }}
+.q-dev .bar .cap.l, .q-pair .bar .cap.l {{ left:-7px; clip-path:polygon(100% 0, 0 50%, 100% 100%, 70% 50%); }}
 .q-dev .bar .mid {{ position:absolute; left:50%; top:-5px; bottom:-5px; width:2px; border-radius:1px; background:var(--q-ink3); }}
 .q-dev .v {{ text-align:right; font-variant-numeric:tabular-nums; color:var(--q-ink); font-size:var(--t-dev); font-weight:300; letter-spacing:-0.02em; line-height:1.05; }}
 .q-dev .v small {{ display:block; color:var(--q-ink3); font-size:var(--t-meta); letter-spacing:0; }}
@@ -417,23 +450,36 @@ a.q-qrow:focus-visible {{ outline:2px solid var(--q-accent-t); outline-offset:-2
   .q-flow {{ grid-template-columns:1fr 1fr; }} .q-flow li + li {{ padding-left:0; }} .q-flow li + li::before {{ display:none; }}
   .q-flow li {{ padding:var(--s-4) var(--s-4) var(--s-4) 0; border-top:1px solid var(--q-hair); }}
   .q-cal .c {{ min-height:2.9rem; padding:4px 5px; }}
-  /* three short labels + the menu fit one row on phones; the row wraps only when needed (large mode, or a long
-     open "More" page name), so no item is ever clipped */
-  .st-key-q_nav {{ flex-wrap:wrap !important; row-gap:4px; width:100% !important; justify-content:space-between; gap:2px !important; }}
-  .st-key-q_nav [data-testid="stPageLink"] a, .st-key-q_more button {{ padding:.4rem .5rem !important; min-height:40px; }}
-  .st-key-q_nav [data-testid="stPageLink"] a > span:has([data-testid="stIconMaterial"]) {{ display:none; }}  /* hidden icon kept 24 px */
-  .st-key-q_nav [data-testid="stPageLink"] a :is(p, span), .st-key-q_more button p {{ font-size:{'1.05rem' if large else '.875rem'} !important; }}
   /* first screen on phones: tighter rhythm; the primary action sits right under the risk (facts follow it) */
-  .block-container, [data-testid="stMainBlockContainer"] {{ padding-top:.6rem; }}
   .q-source {{ font-size:var(--t-meta); margin:0; }}
   .q-statement {{ font-size:{'2rem' if large else '1.6rem'}; line-height:1.1; }}
   .q-metric {{ margin-top:var(--s-3); gap:var(--s-4); }} .q-metric .big {{ font-size:{'4rem' if large else '3.25rem'}; }}
   .q-facts {{ margin-top:var(--s-4); }}
+  /* header on phones (VE-04): brand + display, then the four navigation items in one row (wraps only for a long open
+     "More" page name or large mode, never clipped), then source + date; full-width content */
+  :root {{ --w-page:100%; --hdr-pad:12px; --hdr-gap:8px; --h-ctl:{'50px' if large else '44px'}; --hdr-brand:{'1.5rem' if large else '1.25rem'};
+    --hdr-nav:{'1.05rem' if large else '.875rem'}; --hdr-ctl:{'1.05rem' if large else '.9375rem'}; --hdr-more-max:20em; }}
+  .st-key-q_topbar > div:has(> .st-key-q_ctl), .st-key-q_ctl {{ display:contents !important; }}
+  .st-key-q_topbar > [data-testid="stElementContainer"]:first-child {{ order:1; }}
+  .st-key-q_display {{ order:2; margin-left:auto; }}
+  .st-key-q_topbar > div:has(> .st-key-q_nav) {{ order:3; width:100% !important; flex:1 1 100% !important; }}
+  .st-key-q_topbar .st-key-src {{ order:4; }}
+  .st-key-q_topbar [class*="st-key-day_"] {{ order:5; margin-left:auto; }}
+  .st-key-q_nav {{ flex-wrap:wrap !important; row-gap:4px; width:100% !important; gap:2px !important; justify-content:space-between; }}
   .st-key-q_nav > * {{ flex:none !important; }}
-  .st-key-q_nav [data-testid="stPageLink"] [data-testid="stIconMaterial"] {{ display:none; }}
-  .st-key-q_nav [data-testid="stPageLink"] a {{ padding:.5rem .7rem; }}
-  .st-key-q_nav {{ width:100% !important; }}
+  .st-key-q_nav [data-testid="stPageLink"] a > span:has([data-testid="stIconMaterial"]) {{ display:none; }}
+  .st-key-q_topbar [data-testid="stPageLink"] a, .st-key-q_topbar .st-key-q_more button {{ min-height:var(--h-ctl) !important; padding:0 .5rem !important; }}
+  .st-key-q_topbar button[data-variant="segmented_control"] {{ padding:0 .5rem !important; }}
+  .st-key-q_topbar button[data-variant="segmented_control"] p {{ font-size:{'1rem' if large else '.875rem'} !important; }}
 }}
+/* 761-1600 px: the bar keeps one row on laptops by dropping the page-link icons (labels stay) and tightening the
+   group gaps; an open advanced page's name in the menu button is shortened sooner */
+@media (min-width: 761px) and (max-width: 1600px) {{
+  :root {{ --hdr-gap:{'1.1rem' if large else '1.75rem'}; --hdr-more-max:{'5em' if large else '6.5em'}; }}
+  .st-key-q_topbar [data-testid="stPageLink"] a > span:has([data-testid="stIconMaterial"]) {{ display:none; }}
+  .st-key-q_topbar [data-testid="stPageLink"] a {{ padding:0 .85rem; }}
+}}
+@media (min-width: 761px) and (max-width: 1100px) {{ :root {{ --hdr-gap:1.25rem; --hdr-more-max:5em; }} }}
 @media (prefers-reduced-motion: reduce) {{ [data-testid^="stBaseButton-"]:not(:disabled):active {{ transform:none; }} }}
 @media (forced-colors: active) {{ .q-card, .q-plate, .q-callout {{ border:1px solid CanvasText !important; }} }}
 </style>""")

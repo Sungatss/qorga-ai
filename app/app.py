@@ -100,7 +100,7 @@ if "_qp_day" in st.session_state:
     if qd in {d.isoformat() for d in dates}:
         state.keep(dkey, date.fromisoformat(qd))
     else:  # a shared link with a date outside this source: say so instead of silently showing another day
-        st.session_state._notice = ("ctl.bad_day", {"d": qd, "a": f"{dates[0]:%d.%m.%Y}", "b": f"{dates[-1]:%d.%m.%Y}"})
+        st.session_state._notice = ("ctl.bad_day", {"d": ui.safe_param(qd), "a": f"{dates[0]:%d.%m.%Y}", "b": f"{dates[-1]:%d.%m.%Y}"})
 if "_goto_day" in st.session_state:
     state.keep(dkey, st.session_state.pop("_goto_day"))
 if st.session_state.get(dkey) not in dates:
@@ -141,7 +141,7 @@ with st.container(horizontal=True, gap="small", vertical_alignment="center", key
         st.segmented_control(tr("ctl.source", lang), avail, format_func=lambda k: tr(f"src.{k}", lang),
                              label_visibility="collapsed", disabled=is_replay, **state.track("src"))
         st.date_input(tr("ctl.date", lang), min_value=dates[0], max_value=dates[-1], format="DD.MM.YYYY",
-                      label_visibility="collapsed", width=136, disabled=is_replay, **state.track(dkey))
+                      label_visibility="collapsed", width=176 if theme.big() else 156, disabled=is_replay, **state.track(dkey))
         # rarely changed preferences live behind one button labelled with the current language
         disp = st.popover(LANG_LABEL[lang], icon=":material/tune:", help=tr("ctl.display_help", lang), key="q_display")
         disp.segmented_control(tr("ctl.lang", lang), list(LANGS), format_func=lambda x: LANG_LABEL[x], **state.track("lang"))
