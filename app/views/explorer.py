@@ -86,5 +86,5 @@ else:
         })
     rows = sel.selection.rows if sel else []
     if rows:
-        st.session_state.sel_asset = table.iloc[rows[0]][c["asset"]]
+        st.session_state.sel_asset, st.session_state._sel_auto = table.iloc[rows[0]][c["asset"]], None
         st.switch_page("views/asset.py")

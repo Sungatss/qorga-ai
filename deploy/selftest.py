@@ -97,7 +97,7 @@ def main(argv=None):
     for lang in ("ru", "kk", "en"):
         at.session_state["lang"] = lang
         for src in ("test", "backtest"):
-            for p in ("overview", "explorer", "asset", "compare", "calendar", "timemachine", "method"):
+            for p in ("overview", "explorer", "asset", "compare", "calendar", "timemachine", "method", "privacy", "terms"):
                 at.session_state["src"] = src  # Replay must not reduce other pages' source coverage.
                 at.switch_page(f"views/{p}.py").run()
                 if at.exception:
